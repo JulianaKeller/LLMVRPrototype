@@ -39,8 +39,23 @@ namespace LLMVRPrototype
     [Serializable]
     public sealed class GeneratedAssetMetadata : GeneratedMetadata
     {
+        [JsonProperty(MetadataJsonFields.DisplayName)]
+        public string DisplayName { get; set; }
+
+        [JsonProperty(MetadataJsonFields.Category)]
+        public string Category { get; set; }
+
+        [JsonProperty(MetadataJsonFields.ParentCategory)]
+        public string ParentCategory { get; set; }
+
         [JsonProperty(MetadataJsonFields.Tags)]
-        public List<string> Tags = new List<string>();
+        public List<string> Tags { get; set; } = new();
+
+        [JsonProperty(MetadataJsonFields.Operations)]
+        public List<string> Operations { get; set; } = new();
+
+        [JsonProperty(MetadataJsonFields.TypeSpecificProperties)]
+        public JObject TypeSpecificProperties { get; set; } = new JObject();
     }
 
     [Serializable]

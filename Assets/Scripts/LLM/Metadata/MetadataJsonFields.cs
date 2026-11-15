@@ -9,6 +9,11 @@ namespace LLMVRPrototype
 
         // Assets
         public const string Tags = "tags";
+        public const string DisplayName = "displayName";
+        public const string Category = "category";
+        public const string ParentCategory = "parentCategory";
+        public const string Operations = "operations";
+        public const string TypeSpecificProperties = "typeSpecificProperties";
 
         // Operations
         public const string TargetType = "targetType";
