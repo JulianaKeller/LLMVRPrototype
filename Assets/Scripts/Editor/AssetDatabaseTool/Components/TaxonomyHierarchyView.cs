@@ -14,14 +14,16 @@ namespace LLMVRPrototype.EditorTools
         private readonly Func<T, T> getParent;
         private readonly Func<T, string> getId;
         private readonly Action<T> onSelected;
+        private readonly Action<T> onEdit;
+        private readonly Action onCreate;
+        private readonly Action<T> onDelete;
         private readonly Func<T, bool> isSelected;
         private readonly Func<T, bool> canSelect;
 
         private readonly VisualElement root;
+        private readonly string whatIsBeingSelected;
 
         public VisualElement Root => root;
-
-        private string whatIsBeingSelected = "";
 
         public TaxonomyHierarchyView(
             IEnumerable<T> definitions,
@@ -31,24 +33,22 @@ namespace LLMVRPrototype.EditorTools
             Action<T> onSelected,
             Func<T, bool> isSelected = null,
             Func<T, bool> canSelect = null,
-            string whatIsBeingSelected = "")
+            string whatIsBeingSelected = "",
+            Action<T> onEdit = null,
+            Action<T> onDelete = null,
+            Action onCreate = null)
         {
-            if (getDisplayName == null)
-                throw new ArgumentNullException(nameof(getDisplayName));
-
-            if (getParent == null)
-                throw new ArgumentNullException(nameof(getParent));
-
-            this.definitions = definitions?.Where(item => item != null).ToList()
-                ?? new List<T>();
-
-            this.getDisplayName = getDisplayName;
-            this.getParent = getParent;
+            this.definitions = definitions?.Where(item => item != null).ToList() ?? new List<T>();
+            this.getDisplayName = getDisplayName ?? throw new ArgumentNullException(nameof(getDisplayName));
+            this.getParent = getParent ?? throw new ArgumentNullException(nameof(getParent));
             this.getId = getId;
             this.onSelected = onSelected;
             this.isSelected = isSelected;
             this.canSelect = canSelect;
             this.whatIsBeingSelected = whatIsBeingSelected;
+            this.onEdit = onEdit;
+            this.onDelete = onDelete;
+            this.onCreate = onCreate;
 
             root = new VisualElement();
             root.style.flexGrow = 1;
@@ -63,7 +63,6 @@ namespace LLMVRPrototype.EditorTools
 
         private void Build()
         {
-            // TODO include staged definitions
             root.Clear();
 
             if (definitions.Count == 0)
@@ -85,17 +84,12 @@ namespace LLMVRPrototype.EditorTools
 
             foreach (T definition in roots)
             {
-                VisualElement node = BuildNode(
-                    definition,
-                    visited,
-                    new HashSet<T>());
+                VisualElement node = BuildNode(definition, visited, new HashSet<T>());
 
                 if (node != null)
                     root.Add(node);
             }
 
-            // Include definitions that are not reachable from a root.
-            // This also makes malformed or cyclic hierarchies visible.
             List<T> unvisited = definitions
                 .Where(item => !visited.Contains(item))
                 .ToList();
@@ -113,10 +107,7 @@ namespace LLMVRPrototype.EditorTools
                     if (visited.Contains(definition))
                         continue;
 
-                    VisualElement node = BuildNode(
-                        definition,
-                        visited,
-                        new HashSet<T>());
+                    VisualElement node = BuildNode(definition, visited, new HashSet<T>());
 
                     if (node != null)
                         invalidGroup.Add(node);
@@ -124,6 +115,10 @@ namespace LLMVRPrototype.EditorTools
 
                 root.Add(invalidGroup);
             }
+
+            var createButton = new Button(() => onCreate?.Invoke()) { text = "Create New" };
+            createButton.SetEnabled(onCreate != null);
+            root.Add(createButton);
         }
 
         private VisualElement BuildNode(T definition, HashSet<T> visited, HashSet<T> currentPath)
@@ -135,7 +130,8 @@ namespace LLMVRPrototype.EditorTools
             visited.Add(definition);
 
             List<T> children = definitions
-                .Where(item => item != null && !ReferenceEquals(item, definition) && ReferenceEquals(getParent(item), definition))
+                .Where(item => item != null && !ReferenceEquals(item, definition) &&
+                               ReferenceEquals(getParent(item), definition))
                 .OrderBy(getDisplayName, StringComparer.OrdinalIgnoreCase)
                 .ToList();
 
@@ -165,6 +161,7 @@ namespace LLMVRPrototype.EditorTools
                 foreach (T child in children)
                 {
                     VisualElement childNode = BuildNode(child, visited, currentPath);
+
                     if (childNode != null)
                         childrenContainer.Add(childNode);
                 }
@@ -186,9 +183,14 @@ namespace LLMVRPrototype.EditorTools
             bool selected = isSelected?.Invoke(definition) == true;
             bool selectable = canSelect?.Invoke(definition) != false;
 
-            var nameLabel = new Label(getDisplayName(definition));
-            nameLabel.style.flexGrow = 1;
-            row.Add(nameLabel);
+            var editButton = new Button(() => onEdit?.Invoke(definition))
+            {
+                text = getDisplayName(definition)
+            };
+
+            editButton.style.flexGrow = 1;
+            editButton.style.unityTextAlign = TextAnchor.MiddleLeft;
+            row.Add(editButton);
 
             if (getId != null)
             {
@@ -213,10 +215,19 @@ namespace LLMVRPrototype.EditorTools
             selectButton.SetEnabled(selectable);
             row.Add(selectButton);
 
-            // Always display the node's own row, including leaf nodes.
+            if (onDelete != null)
+            {
+                var deleteButton = new Button(() => onDelete.Invoke(definition))
+                {
+                    text = "Delete"
+                };
+
+                deleteButton.style.minWidth = 65;
+                row.Add(deleteButton);
+            }
+
             nodeContainer.Add(row);
 
-            // Only the children are initially collapsed.
             if (childrenContainer != null)
                 nodeContainer.Add(childrenContainer);
 

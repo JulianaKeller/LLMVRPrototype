@@ -11,9 +11,18 @@ namespace LLMVRPrototype
     public class AssetCategoryRegistry : Registry<AssetCategoryDefinition>
     {
 
-        public IReadOnlyList<AssetCategoryDefinition> Categories =>
-            entries?.OfType<AssetCategoryDefinition>().ToList()
-            ?? new List<AssetCategoryDefinition>();
+        //public IReadOnlyList<AssetCategoryDefinition> Categories => entries?.OfType<AssetCategoryDefinition>().ToList() ?? new List<AssetCategoryDefinition>();
+
+        public IReadOnlyList<AssetCategoryDefinition> Categories => entries?
+                                                    .Where(record => record != null && record.definition != null)
+                                                    .Select(record => record.definition)
+                                                    .ToList()
+                                                    ?? new List<AssetCategoryDefinition>();
+
+        protected override string GetParentId(AssetCategoryDefinition entry)
+        {
+            return entry.ParentCategory?.CategoryId;
+        }
 
         public bool TryGetById(string categoryId, out AssetCategoryDefinition definition)
         {
@@ -61,6 +70,44 @@ namespace LLMVRPrototype
             path.Reverse();
             categoryPath = path;
             return true;
+        }
+
+        protected override bool CleanupRemovedEntry(
+            string id,
+            string parentId,
+            AssetCategoryDefinition definition)
+        {
+            try
+            {
+                AssetCategoryDefinition newParent = null;
+
+                if (!string.IsNullOrWhiteSpace(parentId))
+                    TryGetById(parentId, out newParent);
+
+                // Reparent direct children.
+                foreach (RegistryEntry<AssetCategoryDefinition> record in entries)
+                {
+                    if (record == null ||
+                        record.definition == null ||
+                        !string.Equals(record.parentId, id, StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    record.definition.SetParentCategory(newParent);
+                    record.parentId = newParent?.CategoryId;
+
+                    UnityEditor.EditorUtility.SetDirty(record.definition);
+                }
+
+                // Remove references from all asset definitions.
+                AssetDatabaseAccessor.AssetCatalog.RemoveCategoryReferences(id);
+
+                return true;
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception, this);
+                return false;
+            }
         }
     }
 }

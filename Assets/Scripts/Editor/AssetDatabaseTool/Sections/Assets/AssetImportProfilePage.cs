@@ -367,21 +367,27 @@ namespace LLMVRPrototype
                     .ToList();
 
             categorySearch = new TaxonomySearchField<AssetCategoryDefinition>(
-                "Search Categories",
-                categories,
-                category => category.DisplayName,
-                category => category.CategoryId,
-                category => category.Synonyms,
-                SelectCategory);
+                            "Search Categories",
+                            categories,
+                            category => category.DisplayName,
+                            category => category.CategoryId,
+                            category => category.Synonyms,
+                            SelectCategory,
+                            onEdit: OpenCategoryEditor,
+                            onDelete: DeleteCategory,
+                            onCreate: CreateCategory);
 
             categoryHierarchy = new TaxonomyHierarchyView<AssetCategoryDefinition>(
-                categories,
-                category => category.DisplayName,
-                category => category.ParentCategory,
-                category => category.CategoryId,
-                SelectCategory,
-                categorySelection.IsSelected,
-                whatIsBeingSelected: "Category");
+                                categories,
+                                category => category.DisplayName,
+                                category => category.ParentCategory,
+                                category => category.CategoryId,
+                                SelectCategory,
+                                categorySelection.IsSelected,
+                                whatIsBeingSelected: "Category",
+                                onEdit: OpenCategoryEditor,
+                                onDelete: DeleteCategory,
+                                onCreate: CreateCategory);
 
             categorySelectorContainer.Add(categorySearch.Root);
             categorySelectorContainer.Add(categoryHierarchy.Root);
@@ -466,21 +472,27 @@ namespace LLMVRPrototype
                     .ToList();
 
             tagSearch = new TaxonomySearchField<AssetTagDefinition>(
-                "Search Tags",
-                tags,
-                tag => tag.DisplayName,
-                tag => tag.TagId,
-                tag => tag.Synonyms,
-                ToggleTag);
+                        "Search Tags",
+                        tags,
+                        tag => tag.DisplayName,
+                        tag => tag.TagId,
+                        tag => tag.Synonyms,
+                        ToggleTag,
+                        onEdit: OpenTagEditor,
+                        onDelete: DeleteTag,
+                        onCreate: CreateTag);
 
             tagHierarchy = new TaxonomyHierarchyView<AssetTagDefinition>(
-                tags,
-                tag => tag.DisplayName,
-                tag => tag.ParentTag,
-                tag => tag.TagId,
-                ToggleTag,
-                tagSelection.IsSelected,
-                whatIsBeingSelected: "Tag");
+                            tags,
+                            tag => tag.DisplayName,
+                            tag => tag.ParentTag,
+                            tag => tag.TagId,
+                            ToggleTag,
+                            tagSelection.IsSelected,
+                            whatIsBeingSelected: "Tag",
+                            onEdit: OpenTagEditor,
+                            onDelete: DeleteTag,
+                            onCreate: CreateTag);
 
             tagSelectorContainer.Add(tagSearch.Root);
             tagSelectorContainer.Add(tagHierarchy.Root);
@@ -571,12 +583,15 @@ namespace LLMVRPrototype
                     .ToList();
 
             operationSearch = new TaxonomySearchField<OperationDefinition>(
-                "Search Operations",
-                operations,
-                operation => operation.DisplayName,
-                operation => operation.OperationId,
-                null,
-                ToggleOperation);
+                                "Search Operations",
+                                operations,
+                                operation => operation.DisplayName,
+                                operation => operation.OperationId,
+                                null,
+                                ToggleOperation,
+                                onEdit: OpenOperationEditor,
+                                onDelete: DeleteOperation,
+                                onCreate: CreateOperation);
 
             operationSelectorContainer.Add(operationSearch.Root);
         }
@@ -792,6 +807,216 @@ namespace LLMVRPrototype
                 ApplyChanges();
                 root.style.display = DisplayStyle.None;
             }
+        }
+
+        #endregion
+
+        #region Editor Window
+
+        private void OpenCategoryEditor(AssetCategoryDefinition category)
+        {
+            if (category == null)
+                return;
+
+            CategoryEditorWindow.OpenForEdit(
+                category,
+                AssetDatabaseAccessor.CategoryRegistry,
+                _ => RefreshCategorySelectorVisuals());
+        }
+
+        private void OpenTagEditor(AssetTagDefinition tag)
+        {
+            if (tag == null)
+                return;
+
+            TagEditorWindow.OpenForEdit(
+                tag,
+                AssetDatabaseAccessor.TagRegistry,
+                _ => RefreshTagSelectorVisuals());
+        }
+
+        private void OpenOperationEditor(OperationDefinition operation)
+        {
+            if (operation == null)
+                return;
+
+            OperationEditorWindow.OpenForEdit(
+                operation,
+                AssetDatabaseAccessor.OperationCatalog,
+                _ => RefreshOperationSelectorVisuals());
+        }
+
+        #endregion
+
+        #region Deletion
+
+        private void DeleteCategory(AssetCategoryDefinition category)
+        {
+            if (category == null)
+                return;
+
+            if (!EditorUtility.DisplayDialog(
+                "Delete Category",
+                $"Delete category '{category.DisplayName}'?",
+                "Delete",
+                "Cancel"))
+                return;
+
+            string categoryId = category.CategoryId;
+            string assetPath = AssetDatabase.GetAssetPath(category);
+
+            AssetDatabaseAccessor.CategoryRegistry.UnregisterCategory(category);
+            AssetDatabaseAccessor.CategoryRegistry.RebuildIndex();
+
+            if (!string.IsNullOrEmpty(assetPath) && !AssetDatabase.DeleteAsset(assetPath))
+            {
+                AssetDatabaseAccessor.CategoryRegistry.RegisterCategory(category);
+                AssetDatabaseAccessor.CategoryRegistry.RebuildIndex();
+                Debug.LogError($"Failed to delete category asset: {assetPath}");
+                return;
+            }
+
+            RemoveCategoryReference(categoryId);
+            taxonomySession.RemoveDefinition(category);
+
+            EditorUtility.SetDirty(AssetDatabaseAccessor.CategoryRegistry);
+            AssetDatabase.SaveAssets();
+
+            RefreshCategorySelectorVisuals();
+        }
+
+        private void DeleteTag(AssetTagDefinition tag)
+        {
+            if (tag == null) return;
+
+            if (!EditorUtility.DisplayDialog("Delete Tag", $"Delete tag '{tag.DisplayName}'?", "Delete", "Cancel"))
+                return;
+
+            string tagId = tag.TagId;
+            string assetPath = AssetDatabase.GetAssetPath(tag);
+
+            AssetDatabaseAccessor.TagRegistry.UnregisterTag(tag);
+            AssetDatabaseAccessor.TagRegistry.RebuildIndex();
+
+            if (!string.IsNullOrEmpty(assetPath) && !AssetDatabase.DeleteAsset(assetPath))
+            {
+                AssetDatabaseAccessor.TagRegistry.RegisterTag(tag);
+                AssetDatabaseAccessor.TagRegistry.RebuildIndex();
+                Debug.LogError($"Failed to delete tag asset: {assetPath}");
+                return;
+            }
+
+            RemoveTagReference(tagId);
+            taxonomySession.RemoveDefinition(tag);
+
+            EditorUtility.SetDirty(AssetDatabaseAccessor.TagRegistry);
+            AssetDatabase.SaveAssets();
+
+            RefreshTagSelectorVisuals();
+            RefreshSelectedTags();
+        }
+
+        private void DeleteOperation(OperationDefinition operation)
+        {
+            if (operation == null) return;
+
+            if (!EditorUtility.DisplayDialog("Delete Operation", $"Delete operation '{operation.DisplayName}'?", "Delete", "Cancel"))
+                return;
+
+            string operationId = operation.OperationId;
+            string assetPath = AssetDatabase.GetAssetPath(operation);
+
+            AssetDatabaseAccessor.OperationCatalog.UnregisterOperation(operation);
+            AssetDatabaseAccessor.OperationCatalog.RebuildIndex();
+
+            if (!string.IsNullOrEmpty(assetPath) && !AssetDatabase.DeleteAsset(assetPath))
+            {
+                AssetDatabaseAccessor.OperationCatalog.RegisterOperation(operation);
+                AssetDatabaseAccessor.OperationCatalog.RebuildIndex();
+                Debug.LogError($"Failed to delete operation asset: {assetPath}");
+                return;
+            }
+
+            RemoveOperationReference(operationId);
+            taxonomySession.RemoveDefinition(operation);
+
+            EditorUtility.SetDirty(AssetDatabaseAccessor.OperationCatalog);
+            AssetDatabase.SaveAssets();
+
+            RefreshOperationSelectorVisuals();
+            RefreshSelectedOperations();
+        }
+
+        private void RemoveCategoryReference(string categoryId)
+        {
+            if (string.IsNullOrWhiteSpace(categoryId)) return;
+
+            SerializedProperty property = serializedObject.FindProperty("categoryId");
+
+            if (property != null && string.Equals(property.stringValue, categoryId, StringComparison.OrdinalIgnoreCase))
+            {
+                property.stringValue = string.Empty;
+                serializedObject.ApplyModifiedProperties();
+            }
+
+            categorySelection.SetSelectedIds(
+                categorySelection.SelectedIds
+                    .Where(id => !string.Equals(id, categoryId, StringComparison.OrdinalIgnoreCase)));
+
+            RefreshSelectedCategory();
+            categoryHierarchy?.Refresh();
+        }
+
+        private void RemoveTagReference(string tagId)
+        {
+            if (string.IsNullOrWhiteSpace(tagId)) return;
+
+            List<string> ids = tagSelection.SelectedIds
+                .Where(id => !string.Equals(id, tagId, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            tagSelection.SetSelectedIds(ids);
+            WriteStringArray("tagIds", ids);
+            RefreshSelectedTags();
+            tagHierarchy?.Refresh();
+        }
+
+        private void RemoveOperationReference(string operationId)
+        {
+            if (string.IsNullOrWhiteSpace(operationId)) return;
+
+            List<string> ids = operationSelection.SelectedIds
+                .Where(id => !string.Equals(id, operationId, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            operationSelection.SetSelectedIds(ids);
+            WriteStringArray("supportedOperationIds", ids);
+            RefreshSelectedOperations();
+        }
+
+        #endregion
+
+        #region Creation
+
+        private void CreateCategory()
+        {
+            CategoryEditorWindow.OpenForCreate(
+                AssetDatabaseAccessor.CategoryRegistry, "",
+                _ => HandleTaxonomyDefinitionChanged());
+        }
+
+        private void CreateTag()
+        {
+            TagEditorWindow.OpenForCreate(
+                AssetDatabaseAccessor.TagRegistry, "",
+                _ => HandleTaxonomyDefinitionChanged());
+        }
+
+        private void CreateOperation()
+        {
+            OperationEditorWindow.OpenForCreate(
+                AssetDatabaseAccessor.OperationCatalog, "",
+                _ => HandleTaxonomyDefinitionChanged());
         }
 
         #endregion

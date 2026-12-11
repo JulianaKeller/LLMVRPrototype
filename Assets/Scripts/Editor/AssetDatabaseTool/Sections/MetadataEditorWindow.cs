@@ -84,7 +84,7 @@ namespace LLMVRPrototype
         protected void ShowEditor(string title, bool autostartMetadataGeneration = true)
         {
             titleContent = new GUIContent(title);
-            ShowUtility();
+            Show();
 
             minSize = new Vector2(420, 360);
             maxSize = new Vector2(700, 800);

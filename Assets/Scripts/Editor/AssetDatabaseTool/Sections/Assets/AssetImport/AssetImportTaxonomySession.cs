@@ -78,6 +78,24 @@ namespace LLMVRPrototype.EditorTools
             DefinitionChanged?.Invoke();
         }
 
+        public bool RemoveDefinition(ScriptableObject definition)
+        {
+            if (definition == null ||
+                !definitions.TryGetValue(definition, out TaxonomyGenerationEntry entry))
+                return false;
+
+            if (entry.IsRunning)
+            {
+                entry.Cancellation?.Cancel();
+                entry.Status = TaxonomyMetadataGenerationStatus.Cancelled;
+            }
+
+            definitions.Remove(definition);
+
+            DefinitionChanged?.Invoke();
+            return true;
+        }
+
         public TDefinition FindDefinition<TDefinition>(string displayName)
             where TDefinition : ScriptableObject
         {

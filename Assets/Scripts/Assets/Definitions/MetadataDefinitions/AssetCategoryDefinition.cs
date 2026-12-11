@@ -28,5 +28,10 @@ namespace LLMVRPrototype.Assets
         {
             return "AssetCategoryDefinition";
         }
+
+        public void SetParentCategory(AssetCategoryDefinition parent)
+        {
+            parentCategory = parent;
+        }
     }
 }

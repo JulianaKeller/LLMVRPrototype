@@ -28,5 +28,10 @@ namespace LLMVRPrototype
         {
             return "AssetTagDefinition";
         }
+
+        public void SetParentTag(AssetTagDefinition parent)
+        {
+            parentTag = parent;
+        }
     }
 }

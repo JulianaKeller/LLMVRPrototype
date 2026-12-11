@@ -13,9 +13,11 @@ namespace LLMVRPrototype.EditorTools
         private readonly Func<T, string> getId;
         private readonly Func<T, IEnumerable<string>> getSynonyms;
         private readonly Action<T> onSelected;
+        private readonly Action<T> onEdit;
+        private readonly Action<T> onDelete;
+        private readonly Action onCreate;
         private readonly Action<string> onSubmit;
         private readonly Func<T, bool> canSelect;
-
         private readonly int maxResults;
 
         private readonly VisualElement root;
@@ -33,20 +35,21 @@ namespace LLMVRPrototype.EditorTools
             Action<T> onSelected,
             Func<T, bool> canSelect = null,
             int maxResults = 10,
-            Action<string> onSubmit = null)
+            Action<string> onSubmit = null,
+            Action<T> onEdit = null,
+            Action<T> onDelete = null,
+            Action onCreate = null)
         {
-            this.definitions = definitions != null
-                ? new List<T>(definitions)
-                : new List<T>();
-
-            this.getDisplayName = getDisplayName
-                ?? throw new ArgumentNullException(nameof(getDisplayName));
-
+            this.definitions = definitions != null ? new List<T>(definitions) : new List<T>();
+            this.getDisplayName = getDisplayName ?? throw new ArgumentNullException(nameof(getDisplayName));
             this.getId = getId;
             this.getSynonyms = getSynonyms;
             this.onSelected = onSelected;
             this.onSubmit = onSubmit;
+            this.onEdit = onEdit;
+            this.onDelete = onDelete;
             this.canSelect = canSelect;
+            this.onCreate = onCreate;
             this.maxResults = Math.Max(1, maxResults);
 
             root = new VisualElement();
@@ -63,6 +66,11 @@ namespace LLMVRPrototype.EditorTools
             suggestionsContainer = new VisualElement();
             suggestionsContainer.style.marginTop = 2;
             root.Add(suggestionsContainer);
+
+            // Add a "Create New" button if an onCreate action is provided
+            var createButton = new Button(() => onCreate?.Invoke()) { text = "Create New" };
+            createButton.SetEnabled(onCreate != null);
+            root.Add(createButton);
 
             searchField.RegisterValueChangedCallback(evt => RefreshSuggestions(evt.newValue));
             searchField.RegisterCallback<KeyDownEvent>(OnKeyDown);
@@ -112,17 +120,47 @@ namespace LLMVRPrototype.EditorTools
                 if (canSelect != null && !canSelect(definition))
                     continue;
 
-                var button = new Button(() =>
-                {
-                    onSelected?.Invoke(definition);
-                    Clear();
-                })
+                var row = new VisualElement();
+                row.style.flexDirection = FlexDirection.Row;
+                row.style.alignItems = Align.Center;
+                row.style.marginBottom = 2;
+
+                var editButton = new Button(() => onEdit?.Invoke(definition))
                 {
                     text = $"{getDisplayName(definition)}  ({getId?.Invoke(definition)})"
                 };
 
-                button.style.unityTextAlign = TextAnchor.MiddleLeft;
-                suggestionsContainer.Add(button);
+                editButton.style.flexGrow = 1;
+                editButton.style.unityTextAlign = TextAnchor.MiddleLeft;
+                row.Add(editButton);
+
+                if (onSelected != null)
+                {
+                    var selectButton = new Button(() =>
+                    {
+                        onSelected.Invoke(definition);
+                        Clear();
+                    })
+                    {
+                        text = "Select"
+                    };
+
+                    selectButton.style.minWidth = 65;
+                    row.Add(selectButton);
+                }
+
+                if (onDelete != null)
+                {
+                    var deleteButton = new Button(() => onDelete.Invoke(definition))
+                    {
+                        text = "Delete"
+                    };
+
+                    deleteButton.style.minWidth = 65;
+                    row.Add(deleteButton);
+                }
+
+                suggestionsContainer.Add(row);
                 displayedCount++;
             }
 

@@ -13,4 +13,9 @@ MonoBehaviour:
   m_Name: AssetCategoryRegistry
   m_EditorClassIdentifier: Assembly-CSharp::LLMVRPrototype.AssetCategoryRegistry
   entries:
-  - {fileID: 11400000, guid: 58eafdde5d87335458092d1028fb64bc, type: 2}
+  - id: category-cdc704c0655b41619f75e8b196b74939
+    definition: {fileID: 11400000, guid: 96e46ad239b99104da86d2973e6ecdb0, type: 2}
+    parentId: 
+  - id: category-68e613ed3eec48a0a69981da7fa1836c
+    definition: {fileID: 11400000, guid: 8a2b86d0b6e72f246b9071b0ccbf9545, type: 2}
+    parentId: category-cdc704c0655b41619f75e8b196b74939

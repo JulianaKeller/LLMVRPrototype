@@ -112,7 +112,7 @@ namespace LLMVRPrototype.EditorTools
         {
             var errors = new List<string>();
 
-            DatabaseDefinitionCleanup.RemoveMissingDefinitions(
+            DatabaseDefinitionCleanup.RebuildIndex(
                 context.DatabaseConfig.AssetCatalog,
                 context.DatabaseConfig.CategoryRegistry,
                 context.DatabaseConfig.TagRegistry,
@@ -151,16 +151,16 @@ namespace LLMVRPrototype.EditorTools
 
         public static class DatabaseDefinitionCleanup
         {
-            public static void RemoveMissingDefinitions(
+            public static void RebuildIndex(
                 AssetCatalog assetCatalog,
                 AssetCategoryRegistry categoryRegistry,
                 AssetTagRegistry tagRegistry,
                 OperationCatalog operationCatalog)
             {
-                assetCatalog?.RemoveMissingDefinitions();
-                categoryRegistry?.RemoveMissingDefinitions();
-                tagRegistry?.RemoveMissingDefinitions();
-                operationCatalog?.RemoveMissingDefinitions();
+                assetCatalog?.RebuildIndex();
+                categoryRegistry?.RebuildIndex();
+                tagRegistry?.RebuildIndex();
+                operationCatalog?.RebuildIndex();
             }
         }
     }

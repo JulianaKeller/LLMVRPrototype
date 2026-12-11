@@ -46,5 +46,46 @@ namespace LLMVRPrototype
                 GetType().Name,
                 schema);
         }
+
+        public bool RemoveCategoryReference(string categoryId)
+        {
+            bool changed = false;
+
+            if (string.Equals(this.categoryId, categoryId, StringComparison.OrdinalIgnoreCase))
+            {
+                this.categoryId = null;
+                changed = true;
+            }
+
+            if (string.Equals(parentCategoryId, categoryId, StringComparison.OrdinalIgnoreCase))
+            {
+                parentCategoryId = null;
+                changed = true;
+            }
+
+            return changed;
+        }
+
+        public bool RemoveTagReference(string tagId)
+        {
+            if (tagIds == null)
+                return false;
+
+            int removed = tagIds.RemoveAll(id =>
+                string.Equals(id, tagId, StringComparison.OrdinalIgnoreCase));
+
+            return removed > 0;
+        }
+
+        public bool RemoveOperationReference(string operationId)
+        {
+            if (supportedOperationIds == null)
+                return false;
+
+            int removed = supportedOperationIds.RemoveAll(id =>
+                string.Equals(id, operationId, StringComparison.OrdinalIgnoreCase));
+
+            return removed > 0;
+        }
     }
 }
