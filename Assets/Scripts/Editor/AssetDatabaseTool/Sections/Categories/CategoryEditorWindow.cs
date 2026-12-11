@@ -7,7 +7,7 @@ namespace LLMVRPrototype.EditorTools
 {
     public sealed class CategoryEditorWindow : TaxonomyMetadataEditorWindow<AssetCategoryDefinition>
     {
-        private const string CategoryFolder = DatabaseFolder + "/Categories";
+        private const string CategoryFolder = DatabaseFolder + "/AssetCategoryDefinitions";
 
         private AssetCategoryRegistry registry;
         private AssetCategoryDefinition selectedParentCategory;
@@ -152,13 +152,9 @@ namespace LLMVRPrototype.EditorTools
 
         protected override MetadataGenerationInput GetMetadataInput()
         {
-            return new CategoryMetadataGenerationInput(
-                definition.DisplayName,
-                definition.Description,
-                selectedParentCategory?.DisplayName,
-                selectedParentCategory?.Description,
-                3,
-                8);
+            if (definition == null)
+                return null;
+            return definition.CreateMetadataGenerationInput();
         }
     }
 }

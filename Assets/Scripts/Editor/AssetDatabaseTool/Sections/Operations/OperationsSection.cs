@@ -23,6 +23,11 @@ namespace LLMVRPrototype
             return context.DatabaseConfig.OperationCatalog.Operations;
         }
 
+        protected override IEnumerable<string> GetSynonyms(OperationDefinition op)
+        {
+            return op.Synonyms;
+        }
+
         protected override string GetSectionTitle() => "Operations";
 
         protected override string GetSectionDescription() => "Create, find, and edit operations.";

@@ -8,7 +8,7 @@ namespace LLMVRPrototype.EditorTools
     // This popup edits the ScriptableObject through Unity's SerializedObject
     public sealed class TagEditorWindow : TaxonomyMetadataEditorWindow<AssetTagDefinition>
     {
-        private const string TagFolder = DatabaseFolder + "/Tags";
+        private const string TagFolder = DatabaseFolder + "/AssetTagDefinitions";
 
         private AssetTagRegistry registry;
         private AssetTagDefinition selectedParentTag;
@@ -153,13 +153,7 @@ namespace LLMVRPrototype.EditorTools
 
         protected override MetadataGenerationInput GetMetadataInput()
         {
-            return new TagMetadataGenerationInput(
-                definition.DisplayName,
-                definition.Description,
-                selectedParentTag?.DisplayName,
-                selectedParentTag?.Description,
-                3,
-                8);
+            return definition.CreateMetadataGenerationInput();
         }
 
     }

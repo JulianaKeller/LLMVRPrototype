@@ -8,7 +8,7 @@ namespace LLMVRPrototype
 {
     public abstract class TaxonomyMetadataEditorWindow<TDefinition>
         : MetadataEditorWindow<TDefinition>
-        where TDefinition : ScriptableObject
+        where TDefinition : RegistryEntryDefinition
     {
         private Label selectedParentLabel;
         private VisualElement parentTreeContainer;

@@ -112,6 +112,12 @@ namespace LLMVRPrototype.EditorTools
         {
             var errors = new List<string>();
 
+            DatabaseDefinitionCleanup.RemoveMissingDefinitions(
+                context.DatabaseConfig.AssetCatalog,
+                context.DatabaseConfig.CategoryRegistry,
+                context.DatabaseConfig.TagRegistry,
+                context.DatabaseConfig.OperationCatalog);
+
             errors.AddRange(
                 AssetDefinitionValidator.Validate(
                     context.DatabaseConfig.AssetCatalog,
@@ -119,8 +125,7 @@ namespace LLMVRPrototype.EditorTools
                     context.DatabaseConfig.TagRegistry));
 
             errors.AddRange(
-                OperationDefinitionValidator.Validate(
-                    context.DatabaseConfig.OperationCatalog));
+                OperationDefinitionValidator.Validate(context.DatabaseConfig.OperationCatalog));
 
             errors.AddRange(
                 OperationDefinitionValidator.ValidateAssetCompatibility(
@@ -141,6 +146,21 @@ namespace LLMVRPrototype.EditorTools
             foreach (string error in errors)
             {
                 UnityEngine.Debug.LogError(error, context.DatabaseConfig);
+            }
+        }
+
+        public static class DatabaseDefinitionCleanup
+        {
+            public static void RemoveMissingDefinitions(
+                AssetCatalog assetCatalog,
+                AssetCategoryRegistry categoryRegistry,
+                AssetTagRegistry tagRegistry,
+                OperationCatalog operationCatalog)
+            {
+                assetCatalog?.RemoveMissingDefinitions();
+                categoryRegistry?.RemoveMissingDefinitions();
+                tagRegistry?.RemoveMissingDefinitions();
+                operationCatalog?.RemoveMissingDefinitions();
             }
         }
     }

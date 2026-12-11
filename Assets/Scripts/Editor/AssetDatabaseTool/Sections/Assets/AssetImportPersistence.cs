@@ -17,7 +17,6 @@ namespace LLMVRPrototype
         private const string LibraryFolder = DatabasePaths.AssetsFolder;
         private const string DefinitionsFolder = DatabasePaths.DefinitionsFolder;
 
-
         public AssetImportPersistence()
         {
             
@@ -65,74 +64,72 @@ namespace LLMVRPrototype
                 return false;
             }
 
-            string originalSourcePath = sourcePath;
             string definitionPath = null;
+            string sourceDestinationPath = null;
             bool definitionCreated = false;
+            bool sourceMoved = false;
 
             try
             {
                 AssetDefinition definition = item.Definition;
 
-                // Resolve and create the destination folders.
+                // Resolve and create destination folders.
                 string sourceDestinationFolder = GetSourceFolder(definition);
-
                 string definitionDestinationFolder = CombineAssetPath(DefinitionsFolder, GetDefinitionFolderName(definition));
 
                 EnsureFolderExists(sourceDestinationFolder);
                 EnsureFolderExists(definitionDestinationFolder);
 
                 // Generate unique destination paths.
-                string sourceDestinationPath = AssetDatabase.GenerateUniqueAssetPath(CombineAssetPath(sourceDestinationFolder, Path.GetFileName(sourcePath)));
+                sourceDestinationPath = AssetDatabase.GenerateUniqueAssetPath(
+                    CombineAssetPath(sourceDestinationFolder, Path.GetFileName(sourcePath)));
 
-                string definitionFileName = SanitizeFileName(string.IsNullOrWhiteSpace(definition.DisplayName)
-                        ? definition.AssetId
-                        : definition.DisplayName);
+                string definitionFileName = SanitizeFileName(
+                    string.IsNullOrWhiteSpace(definition.DisplayName) ? definition.AssetId : definition.DisplayName);
 
-                definitionPath = AssetDatabase.GenerateUniqueAssetPath(CombineAssetPath(definitionDestinationFolder, definitionFileName + ".asset"));
+                definitionPath = AssetDatabase.GenerateUniqueAssetPath(
+                    CombineAssetPath(definitionDestinationFolder, definitionFileName + ".asset"));
 
-                // Save the definition first. Its references to the source asset remain valid because moving an asset preserves its GUID.
+                // Create the asset definition.
                 AssetDatabase.CreateAsset(definition, definitionPath);
                 definitionCreated = true;
 
                 // Save generated thumbnail resources as subassets.
                 SaveThumbnailSubAssets(definition, session);
 
-                // Move the original source asset into the library.
+                // Move the original source asset.
                 if (!string.Equals(sourcePath, sourceDestinationPath, StringComparison.Ordinal))
                 {
                     string moveError = AssetDatabase.MoveAsset(sourcePath, sourceDestinationPath);
 
                     if (!string.IsNullOrEmpty(moveError))
                         throw new InvalidOperationException($"Failed to move source asset: {moveError}");
+
+                    sourceMoved = true;
                 }
 
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
 
-                // Mark the item saved only after all persistence operations succeed.
                 item.MarkSaved();
-
                 return true;
             }
             catch (Exception exception)
             {
                 Debug.LogException(exception);
 
-                // Remove the partially created definition.
-                if (definitionCreated && !string.IsNullOrEmpty(definitionPath))
-                    AssetDatabase.DeleteAsset(definitionPath);
-
                 // Restore the source asset if it was moved.
-                if (!string.Equals(sourcePath, originalSourcePath, StringComparison.Ordinal) &&
-                    AssetDatabase.LoadMainAssetAtPath(originalSourcePath) == null)
+                if (sourceMoved && !string.IsNullOrEmpty(sourceDestinationPath))
                 {
-                    string rollbackError = AssetDatabase.MoveAsset(
-                        sourcePath,
-                        originalSourcePath);
+                    string rollbackError = AssetDatabase.MoveAsset(sourceDestinationPath, sourcePath);
 
                     if (!string.IsNullOrEmpty(rollbackError))
                         Debug.LogError($"Failed to restore source asset: {rollbackError}");
                 }
+
+                // Remove the partially created asset definition.
+                if (definitionCreated && !string.IsNullOrEmpty(definitionPath))
+                    AssetDatabase.DeleteAsset(definitionPath);
 
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
@@ -171,6 +168,8 @@ namespace LLMVRPrototype
 
             if (typeName.EndsWith(suffix, StringComparison.Ordinal))
                 typeName = typeName.Substring(0, typeName.Length - suffix.Length);
+
+            // TODO subfolder with category name
 
             return typeName + "Definitions";
         }

@@ -95,7 +95,7 @@ namespace LLMVRPrototype.Assets.Editor
                 return;
             }
 
-            if (registry != null && !registry.Contains(asset.CategoryId))
+            if (registry != null && !registry.ContainsId(asset.CategoryId))
             {
                 errors.Add($"{context}: Unknown category ID '{asset.CategoryId}'.");
             }
@@ -131,7 +131,7 @@ namespace LLMVRPrototype.Assets.Editor
                     warnings.Add($"{context}: Tag ID '{tagId}' has surrounding whitespace.");
                 }
 
-                if (registry != null && !registry.Contains(id))
+                if (registry != null && !registry.ContainsId(id))
                 {
                     errors.Add($"{context}: Unknown tag ID '{id}'.");
                 }

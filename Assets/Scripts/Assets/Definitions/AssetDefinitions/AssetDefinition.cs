@@ -1,22 +1,19 @@
+using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
 using UnityEngine;
+using LLMVRPrototype.EditorTools;
 
 namespace LLMVRPrototype
 {
-    public abstract class AssetDefinition : ScriptableObject
+    public abstract class AssetDefinition : RegistryEntryDefinition
     {
-        [Header("Identity")]
-        [SerializeField] private string assetId;
-        [SerializeField] private string displayName;
-        [SerializeField] private string description;
-
         [Header("Classification")]
         [SerializeField] private string categoryId;
-        [SerializeField] private string parentCategoryId;
+        [SerializeField] private string parentCategoryId; // TODO delete
         [SerializeField] private List<string> tagIds = new();
-        //[SerializeField] private List<string> styleTagIds = new();
-        // [SerializeField] private List<string> compatibleRoomIds = new();
 
         [Header("Appearance")]
         [SerializeField] private Sprite thumbnail;
@@ -24,18 +21,30 @@ namespace LLMVRPrototype
         [Header("Operations")]
         [SerializeField] private List<string> supportedOperationIds = new();
 
-        [Header("Status")]
-        [SerializeField] private bool isEnabled = true;
-
-        public string AssetId => assetId;
-        public string DisplayName => displayName;
-        public string Description => description;
+        public string AssetId => id;
         public string CategoryId => categoryId;
         public string ParentCategoryId => parentCategoryId;
         public IReadOnlyList<string> TagIds => tagIds;
-        // public IReadOnlyList<string> CompatibleRoomIds => compatibleRoomIds;
         public Sprite Thumbnail => thumbnail;
         public IReadOnlyList<string> SupportedOperationIds => supportedOperationIds;
-        public bool IsEnabled => isEnabled;
+
+        protected abstract string GetAssetPath();
+
+        public override MetadataGenerationInput CreateMetadataGenerationInput()
+        {
+            string assetPath = GetAssetPath();
+            string fileName = string.IsNullOrEmpty(assetPath) ? string.Empty : Path.GetFileNameWithoutExtension(assetPath);
+            string fileType = string.IsNullOrEmpty(assetPath) ? string.Empty : Path.GetExtension(assetPath);
+
+            JObject schema = AssetMetadataSchemaBuilder.Build(this);
+
+            return new AssetMetadataGenerationInput(
+                DisplayName,
+                Description,
+                fileName,
+                fileType,
+                GetType().Name,
+                schema);
+        }
     }
 }

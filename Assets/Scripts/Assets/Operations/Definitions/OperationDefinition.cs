@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace LLMVRPrototype.Assets
@@ -11,7 +12,12 @@ namespace LLMVRPrototype.Assets
         AudioSource,
         Material,
         Environment,
-        Camera
+        Camera,
+        ParticleSystem,
+        Physics,
+        Texture,
+        Mesh,
+        Animation
     }
 
     public enum OperationPromptPolicy
@@ -23,14 +29,8 @@ namespace LLMVRPrototype.Assets
     }
 
     [CreateAssetMenu(fileName = "Operation", menuName = "LLM VR/Operations/Operation Definition")]
-    public class OperationDefinition : ScriptableObject
+    public class OperationDefinition : RegistryEntryDefinition
     {
-        [Header("Identity")]
-        [SerializeField] private string operationId;
-        [SerializeField] private string displayName;
-        [TextArea]
-        [SerializeField] private string description;
-
         [Header("Target")]
         [SerializeField] private OperationTargetType targetType;
         [SerializeField] private bool requiresTarget;
@@ -39,29 +39,107 @@ namespace LLMVRPrototype.Assets
         [SerializeField]
         private List<OperationParameterDefinition> parameters = new();
 
-        [Header("Availability")]
-        [SerializeField] private bool isEnabled = true;
         [SerializeField]
         private OperationPromptPolicy promptPolicy = OperationPromptPolicy.ContextDependent;
 
         [Header("Execution")]
-        [Tooltip(
-            "Identifier used to find the C# executor. This is not a class name supplied by the LLM.")]
+        [Tooltip("Identifier used to find the C# executor. This is not a class name supplied by the LLM.")]
         [SerializeField] private string executorId;
 
-        public string OperationId => operationId;
-        public string DisplayName => displayName;
-        public string Description => description;
+        public string OperationId => id;
 
         public OperationTargetType TargetType => targetType;
         public bool RequiresTarget => requiresTarget;
 
-        public IReadOnlyList<OperationParameterDefinition> Parameters =>
-            parameters;
+        public IReadOnlyList<OperationParameterDefinition> Parameters => parameters;
 
-        public bool IsEnabled => isEnabled;
         public OperationPromptPolicy PromptPolicy => promptPolicy;
 
         public string ExecutorId => executorId;
+
+        public override string DefinitionType()
+        {
+            return "OperationDefinition";
+        }
+
+        public override MetadataGenerationInput CreateMetadataGenerationInput()
+        {
+            IEnumerable<string> parameterNames =
+                parameters == null
+                    ? System.Linq.Enumerable.Empty<string>()
+                    : parameters
+                        .Where(parameter => parameter != null)
+                        .Select(parameter => parameter.DisplayName);
+            return new OperationMetadataGenerationInput(
+                DisplayName,
+                Description,
+                targetType.ToString(),
+                requiresTarget,
+                parameterNames);
+        }
+
+        public static OperationTargetType InferTargetType(string assetType)
+        {
+            if (string.IsNullOrWhiteSpace(assetType))
+                return OperationTargetType.None;
+
+            switch (assetType.Trim())
+            {
+                case "GameObject":
+                case "Transform":
+                case "Component":
+                case "Renderer":
+                case "SkinnedMeshRenderer":
+                case "MeshRenderer":
+                    return OperationTargetType.SceneObject;
+
+                case "Light":
+                    return OperationTargetType.Light;
+
+                case "AudioSource":
+                    return OperationTargetType.AudioSource;
+
+                case "Material":
+                    return OperationTargetType.Material;
+
+                case "Camera":
+                    return OperationTargetType.Camera;
+
+                case "Terrain":
+                case "ReflectionProbe":
+                case "WindZone":
+                    return OperationTargetType.Environment;
+
+                case "ParticleSystem":
+                case "ParticleSystemRenderer":
+                    return OperationTargetType.ParticleSystem;
+
+                case "Collider":
+                case "BoxCollider":
+                case "SphereCollider":
+                case "CapsuleCollider":
+                case "MeshCollider":
+                case "Rigidbody":
+                case "CharacterController":
+                    return OperationTargetType.Physics;
+
+                case "Texture":
+                case "Texture2D":
+                case "RenderTexture":
+                case "Cubemap":
+                    return OperationTargetType.Texture;
+
+                case "Mesh":
+                    return OperationTargetType.Mesh;
+
+                case "AnimationClip":
+                case "Animator":
+                case "Animation":
+                    return OperationTargetType.Animation;
+
+                default:
+                    return OperationTargetType.None;
+            }
+        }
     }
 }

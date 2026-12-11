@@ -1,3 +1,4 @@
+using LLMVRPrototype.LLM.Providers;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -19,6 +20,8 @@ namespace LLMVRPrototype.EditorTools
         private VisualElement assetListContainer;
         private Label summaryLabel;
         private Button continueButton;
+
+        private MetadataGenerationController metadataGenerationController;
 
         private readonly Dictionary<AssetImportCandidate, Image> previewImages = new();
         private IVisualElementScheduledItem previewRefreshTask;
@@ -101,6 +104,10 @@ namespace LLMVRPrototype.EditorTools
             footer.style.justifyContent = Justify.FlexEnd;
             footer.style.marginTop = 8;
 
+            metadataGenerationController = new MetadataGenerationController();
+
+            metadataGenerationController.BuildProviderSelectionUI(footer, false);
+
             continueButton = new Button(HandleContinue)
             {
                 text = "Continue"
@@ -112,6 +119,11 @@ namespace LLMVRPrototype.EditorTools
             root.Add(footer);
 
             UpdateContinueButton();
+        }
+
+        public ProviderConfig GetSelectedConfig()
+        {
+            return metadataGenerationController.SelectedConfig;
         }
 
         private void LoadAvailableDefinitionTypes()

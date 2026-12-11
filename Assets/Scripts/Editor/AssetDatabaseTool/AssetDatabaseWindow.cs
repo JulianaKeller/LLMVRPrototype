@@ -6,10 +6,13 @@ using UnityEngine.UIElements;
 
 namespace LLMVRPrototype.EditorTools
 {
+    /// <summary>
+    /// Base class of the Editor tool. Window contains sections for Assets, Operations, Categories and Tags as well as an Overview of the database and a Navigation to switch between these sections.
+    /// </summary>
     public class AssetDatabaseWindow : EditorWindow
     {
         private const string WindowTitle = "Asset Database";
-        private const string ConfigPreferenceKey = "LLMVRPrototype.AssetDatabaseConfig";
+        private const string DatabaseConfigPreferenceKey = "LLMVRPrototype.AssetDatabaseConfig";
 
         private AssetDatabaseConfig databaseConfig;
 
@@ -151,7 +154,7 @@ namespace LLMVRPrototype.EditorTools
 
         private void LoadSavedConfiguration()
         {
-            string assetPath = EditorPrefs.GetString(ConfigPreferenceKey, string.Empty);
+            string assetPath = EditorPrefs.GetString(DatabaseConfigPreferenceKey, string.Empty);
 
             databaseConfig = string.IsNullOrEmpty(assetPath) ? null : AssetDatabase.LoadAssetAtPath<AssetDatabaseConfig>(assetPath);
         }
@@ -159,7 +162,7 @@ namespace LLMVRPrototype.EditorTools
         private void SaveConfiguration() 
         { 
             string assetPath = databaseConfig != null ? AssetDatabase.GetAssetPath(databaseConfig) : string.Empty; 
-            EditorPrefs.SetString(ConfigPreferenceKey, assetPath); 
+            EditorPrefs.SetString(DatabaseConfigPreferenceKey, assetPath); 
         }
     }
 }

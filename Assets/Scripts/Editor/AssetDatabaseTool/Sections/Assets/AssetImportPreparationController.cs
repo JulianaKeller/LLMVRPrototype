@@ -120,7 +120,7 @@ namespace LLMVRPrototype.EditorTools
 
             SerializedObject serializedDefinition = new SerializedObject(definition);
 
-            SetStringProperty(serializedDefinition, "assetId", Guid.NewGuid().ToString("N"));
+            SetStringProperty(serializedDefinition, "id", Guid.NewGuid().ToString("N"));
 
             SetStringProperty(serializedDefinition, "displayName", candidate.PreliminaryName.Trim());
             SetStringProperty(serializedDefinition, "description", candidate.PreliminaryDescription ?? string.Empty);

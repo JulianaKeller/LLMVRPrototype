@@ -63,6 +63,7 @@ namespace LLMVRPrototype.EditorTools
 
         private void Build()
         {
+            // TODO include staged definitions
             root.Clear();
 
             if (definitions.Count == 0)

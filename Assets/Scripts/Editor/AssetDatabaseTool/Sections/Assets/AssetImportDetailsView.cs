@@ -1,15 +1,23 @@
+using LLMVRPrototype.LLM.Providers;
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace LLMVRPrototype.EditorTools
 {
-    // Header, navigation arrows, footer buttons, active profile switching and keyboard navigation
+    /// <summary>
+    /// Responsible for displaying and navigating asset profiles.
+    /// // Header, navigation arrows, footer buttons, active profile switching and keyboard navigation
+    /// </summary>
     public sealed class AssetImportDetailsView
     {
         private readonly VisualElement root;
         private readonly AssetImportSession session;
+        private readonly AssetImportTaxonomySession taxonomySession;
+        private MetadataGenerationController metadataController;
 
         // create all profile pages once and retain them
         private readonly List<AssetImportProfilePage> profilePages = new();
@@ -17,6 +25,7 @@ namespace LLMVRPrototype.EditorTools
         private VisualElement metadataContainer;
         private Label headingLabel;
         private Label pageIndicator;
+        private Label generationStatusLabel;
 
         private Button previousButton;
         private Button nextButton;
@@ -27,23 +36,30 @@ namespace LLMVRPrototype.EditorTools
 
         private int currentPageIndex;
         private bool isDisposed;
+        private bool isSaving;
 
         public event Action<AssetImportItem> SaveRequested;
         public event Action SaveAllRequested;
         public event Action<AssetImportItem> DiscardRequested;
         public event Action CancelRequested;
 
+        public event Action<ProviderConfig> ProviderConfigChanged;
+        public event Action<AssetImportItem, GeneratedAssetMetadata> AssetMetadataGenerated;
+
+        public ProviderConfig SelectedProviderConfig => metadataController.SelectedConfig;
+
         public AssetImportItem CurrentItem => currentPageIndex >= 0 && currentPageIndex < profilePages.Count ? profilePages[currentPageIndex].Item : null;
 
         public int CurrentPageIndex => currentPageIndex;
         public int PageCount => profilePages.Count;
 
-        public AssetImportDetailsView(VisualElement parent, AssetImportSession session)
+        public AssetImportDetailsView(VisualElement parent, AssetImportSession session, AssetImportTaxonomySession taxonomySession)
         {
             if (parent == null)
                 throw new ArgumentNullException(nameof(parent));
 
             this.session = session ?? throw new ArgumentNullException(nameof(session));
+            this.taxonomySession = taxonomySession ?? throw new ArgumentNullException(nameof(taxonomySession));
 
             root = new VisualElement();
             root.style.flexGrow = 1;
@@ -147,8 +163,7 @@ namespace LLMVRPrototype.EditorTools
 
             pageIndicator.text = $"{currentPageIndex + 1} / {count}";
 
-            previousButton.SetEnabled(currentPageIndex > 0);
-            nextButton.SetEnabled(currentPageIndex < count - 1);
+            UpdateNavigationState();
 
             headingLabel.text = currentItem?.Candidate.PreliminaryName ?? "Asset Details";
         }
@@ -161,6 +176,8 @@ namespace LLMVRPrototype.EditorTools
         {
             metadataContainer = new ScrollView();
             metadataContainer.style.flexGrow = 1;
+            metadataContainer.style.flexShrink = 1;
+            metadataContainer.style.minHeight = 0;
             metadataContainer.style.marginTop = 8;
             metadataContainer.style.marginBottom = 12;
 
@@ -180,6 +197,7 @@ namespace LLMVRPrototype.EditorTools
                 AssetImportProfilePage page = new AssetImportProfilePage(
                     metadataContainer,
                     item,
+                    taxonomySession,
                     session.ReplaceGeneratedThumbnail
                 );
 
@@ -196,6 +214,9 @@ namespace LLMVRPrototype.EditorTools
 
         private void SwitchToPage(int index)
         {
+            if (metadataController?.IsGenerating == true)
+                return;
+
             if (index < 0 || index >= profilePages.Count)
                 return;
 
@@ -228,13 +249,38 @@ namespace LLMVRPrototype.EditorTools
 
         private void BuildFooter()
         {
+            VisualElement footerContainer = new VisualElement();
+
+            footerContainer.style.flexDirection = FlexDirection.Column;
+            footerContainer.style.paddingTop = 8;
+            footerContainer.style.flexShrink = 0;
+
+            // Metadata generation UI
+            generationStatusLabel = new Label();
+            generationStatusLabel.style.whiteSpace = WhiteSpace.Normal;
+            footerContainer.Add(generationStatusLabel);
+
+            metadataController = new MetadataGenerationController();
+            metadataController.GenerationStateChanged += OnGenerationStateChanged;
+            metadataController.ProviderConfigChanged += HandleProviderConfigChanged;
+
+            metadataController.BuildUI(
+                footerContainer,
+                generationStatusLabel,
+                GetMetadataInput,
+                ApplyGeneratedMetadata,
+                false);
+
+            // Footer buttons
             VisualElement footer = new VisualElement();
             footer.style.flexDirection = FlexDirection.Row;
             footer.style.alignItems = Align.Center;
             footer.style.justifyContent = Justify.SpaceBetween;
             footer.style.paddingTop = 8;
             footer.style.borderTopWidth = 1;
-            footer.style.borderTopColor = new Color(0.3f, 0.3f, 0.3f);
+            footer.style.borderTopColor = new Color(0.3f, 0.3f, 0.3f); 
+            footer.style.flexShrink = 0;
+            footer.style.minHeight = 36;
 
             VisualElement leftButtons = new VisualElement();
             leftButtons.style.flexDirection = FlexDirection.Row;
@@ -279,17 +325,30 @@ namespace LLMVRPrototype.EditorTools
             footer.Add(leftButtons);
             footer.Add(rightButtons);
 
-            root.Add(footer);
+            footerContainer.Add(footer);
+
+            root.Add(footerContainer);
         }
 
         private void UpdateFooter()
         {
+            bool isGenerating = metadataController?.IsGenerating == true;
             bool hasCurrentItem = CurrentItem != null;
             bool hasItems = profilePages.Count > 0;
+            bool canInteract = !isSaving && !isGenerating;
 
-            saveButton?.SetEnabled(hasCurrentItem);
-            discardButton?.SetEnabled(hasCurrentItem);
-            saveAllButton?.SetEnabled(hasItems);
+            saveButton?.SetEnabled(canInteract && hasCurrentItem);
+            discardButton?.SetEnabled(canInteract && hasCurrentItem);
+            saveAllButton?.SetEnabled(canInteract && hasItems);
+            cancelButton?.SetEnabled(!isSaving && !isGenerating);
+
+            previousButton?.SetEnabled(!isGenerating && currentPageIndex > 0);
+            nextButton?.SetEnabled(!isGenerating && currentPageIndex < profilePages.Count - 1);
+        }
+
+        private void HandleProviderConfigChanged(ProviderConfig config)
+        {
+            ProviderConfigChanged?.Invoke(config);
         }
 
         private void HandleSave()
@@ -327,9 +386,25 @@ namespace LLMVRPrototype.EditorTools
             CancelRequested?.Invoke();
         }
 
+        public void SetSavingState(bool isSaving)
+        {
+            this.isSaving = isSaving;
+            UpdateFooter();
+            saveButton?.SetEnabled(!isSaving && CurrentItem != null);
+            saveAllButton?.SetEnabled(!isSaving && profilePages.Count > 0);
+            discardButton?.SetEnabled(!isSaving && CurrentItem != null);
+            cancelButton?.SetEnabled(!isSaving);
+        }
+
         #endregion
 
         #region Profile Management
+
+        public void RefreshProfile(AssetImportItem item)
+        {
+            AssetImportProfilePage page = profilePages.FirstOrDefault(page => page.Item == item);
+            page?.RefreshFromDefinition();
+        }
 
         // Called by the controller after a successful save or discard.
         public void RemoveProfilePage(AssetImportItem item)
@@ -426,12 +501,84 @@ namespace LLMVRPrototype.EditorTools
         #endregion
 
 
+        #region Metadata Generation methods
+
+        private void OnGenerationStateChanged(bool isGenerating)
+        {
+            UpdateNavigationState();
+            UpdateFooter();
+        }
+
+        private void UpdateNavigationState()
+        {
+            bool canNavigate = !metadataController.IsGenerating;
+
+            previousButton?.SetEnabled(
+                canNavigate && currentPageIndex > 0);
+
+            nextButton?.SetEnabled(
+                canNavigate && currentPageIndex < profilePages.Count - 1);
+        }
+
+        private MetadataGenerationInput GetMetadataInput()
+        {
+            if (CurrentItem?.Definition == null)
+                return null;
+
+            return CurrentItem.Definition.CreateMetadataGenerationInput();
+        }
+
+        private void ApplyGeneratedMetadata(GeneratedMetadata metadata)
+        {
+            if (!(metadata is GeneratedAssetMetadata assetMetadata))
+                return;
+
+            AssetImportItem item = CurrentItem;
+
+            if (item?.Definition == null)
+                return;
+
+            AssetDefinition definition = item.Definition;
+
+            var serializedObject = new SerializedObject(definition);
+            serializedObject.Update();
+
+            SerializedProperty displayName = serializedObject.FindProperty("displayName");
+            if (displayName != null && !string.IsNullOrWhiteSpace(assetMetadata.DisplayName))
+                displayName.stringValue = assetMetadata.DisplayName;
+
+            SerializedProperty description = serializedObject.FindProperty("description");
+            if (description != null && !string.IsNullOrWhiteSpace(assetMetadata.Description))
+                description.stringValue = assetMetadata.Description;
+
+            serializedObject.ApplyModifiedProperties();
+
+            if (!AssetMetadataApplier.TryApply(definition, assetMetadata.TypeSpecificProperties, out List<string> errors))
+            {
+                Debug.LogWarning($"Some generated properties could not be applied to '{item.Candidate.DisplayName}':\n{string.Join("\n", errors)}");
+            }
+
+            EditorUtility.SetDirty(definition);
+
+            AssetMetadataGenerated?.Invoke(item, assetMetadata);
+        }
+
+        #endregion
+
         public void Dispose()
         {
             if (isDisposed)
                 return;
 
             isDisposed = true;
+
+            if (metadataController != null)
+            {
+                metadataController.GenerationStateChanged -= OnGenerationStateChanged;
+                metadataController.ProviderConfigChanged -= HandleProviderConfigChanged;
+                metadataController.Dispose();
+                metadataController = null;
+            }
 
             root.UnregisterCallback<KeyDownEvent>(HandleKeyDown);
 

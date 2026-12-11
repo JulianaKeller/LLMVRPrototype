@@ -8,7 +8,10 @@ using UnityEngine.UIElements;
 
 namespace LLMVRPrototype
 {
-    public abstract class MetadataEditorWindow<TDefinition> : EditorWindow where TDefinition : ScriptableObject
+    /// <summary>
+    /// Manages the creation, editing, validation and persistence of Tags, Categories and Operations.
+    /// </summary>
+    public abstract class MetadataEditorWindow<TDefinition> : EditorWindow where TDefinition : RegistryEntryDefinition
     {
         protected TDefinition definition;
         protected SerializedObject serializedDefinition;
@@ -122,6 +125,7 @@ namespace LLMVRPrototype
             AddProperty(container, IdPropertyName, $"{DefinitionTypeName} ID");
             AddProperty(container, DisplayNamePropertyName, "Display Name");
             AddProperty(container, DescriptionPropertyName, "Description");
+            AddProperty(container, "synonyms", "Synonyms");
 
             BuildSpecificFields(container);
 
@@ -198,7 +202,16 @@ namespace LLMVRPrototype
                 statusLabel,
                 GetMetadataInput,
                 ApplyGeneratedMetadata,
-                autostartMetadataGeneration);
+                autostartMetadataGeneration,
+                ValidateInput);
+        }
+
+        private string ValidateInput(MetadataGenerationInput input)
+        {
+            if (string.IsNullOrWhiteSpace(input.Name))
+                return "Enter a name before generating metadata.";
+
+            return null;
         }
 
         protected abstract MetadataGenerationInput GetMetadataInput();
@@ -212,75 +225,14 @@ namespace LLMVRPrototype
             if (metadata == null)
                 return;
 
-            SerializedObject serializedObject = MetadataSerializedObject;
-
-            if (serializedObject == null)
+            if (MetadataSerializedObject == null)
                 return;
 
-            serializedObject.Update();
-
-            bool changed = false;
-
-            SerializedProperty description = serializedObject.FindProperty("description");
-
-            if (description != null &&
-                !string.IsNullOrWhiteSpace(metadata.Description) &&
-                !string.Equals(description.stringValue, metadata.Description, StringComparison.Ordinal))
-            {
-                description.stringValue = metadata.Description;
-                changed = true;
-            }
-
-            if (metadata is GeneratedTaxonomyMetadata taxonomyMetadata)
-            {
-                SerializedProperty synonyms =
-                    serializedObject.FindProperty("synonyms");
-
-                if (synonyms != null &&
-                    synonyms.isArray &&
-                    synonyms.arraySize == 0)
-                {
-                    synonyms.arraySize = taxonomyMetadata.Synonyms.Count;
-
-                    for (int i = 0; i < taxonomyMetadata.Synonyms.Count; i++)
-                    {
-                        synonyms.GetArrayElementAtIndex(i).stringValue =
-                            taxonomyMetadata.Synonyms[i];
-                    }
-
-                    changed = true;
-                }
-            }
-
-            if (changed)
-            {
-                serializedObject.ApplyModifiedProperties();
-
-            }
+            MetadataApplier.Apply(MetadataSerializedObject, metadata);
             OnGeneratedMetadataApplied(metadata);
         }
 
         #endregion
-
-        protected virtual bool ValidateDefinition()
-        {
-            if (string.IsNullOrWhiteSpace(GetDefinitionId(definition)) ||
-                string.IsNullOrWhiteSpace(GetDefinitionDisplayName(definition)))
-            {
-                statusLabel.text =
-                    $"{DefinitionTypeName} ID and Display Name are required.";
-                return false;
-            }
-
-            if (HasDuplicateId(definition))
-            {
-                statusLabel.text =
-                    $"Another {DefinitionTypeName.ToLowerInvariant()} already uses this ID.";
-                return false;
-            }
-
-            return true;
-        }
 
         protected virtual void SaveAndClose()
         {
@@ -289,43 +241,27 @@ namespace LLMVRPrototype
 
             serializedDefinition.ApplyModifiedProperties();
 
-            serializedDefinition.Update();
+            EditorUtility.SetDirty(definition);
 
-            if (!ValidateDefinition())
+            if (!TaxonomyDefinitionPersistence.ValidateDefinition(definition) || !ValidateDefinition())
                 return;
 
             if (isNewDefinition)
             {
-                if (!EnsureFolderExists(assetFolder))
+                if (TaxonomyDefinitionPersistence.SaveDefinitionToRegistry(definition))
                 {
-                    statusLabel.text =
-                        $"Could not create asset folder: {assetFolder}";
-                    return;
+                    statusLabel.text = $"Saved {DefinitionTypeName.ToLowerInvariant()} to registry.";
                 }
-
-                string fileName = SanitizeFileName(
-                    GetDefinitionDisplayName(definition));
-
-                string assetPath = AssetDatabase.GenerateUniqueAssetPath(
-                    $"{assetFolder}/{fileName}.asset");
-
-                AssetDatabase.CreateAsset(definition, assetPath);
-
-                if (!RegisterDefinition(definition))
+                else
                 {
-                    AssetDatabase.DeleteAsset(assetPath);
-
-                    statusLabel.text =
-                        $"Could not register this {DefinitionTypeName.ToLowerInvariant()}.";
-                    return;
+                    statusLabel.text = $"Could not save this {DefinitionTypeName.ToLowerInvariant()}.";
                 }
             }
             else
             {
                 if (!RegisterDefinition(definition))
                 {
-                    statusLabel.text =
-                        $"A different {DefinitionTypeName.ToLowerInvariant()} with this ID already exists.";
+                    statusLabel.text = $"A different {DefinitionTypeName.ToLowerInvariant()} with this ID already exists.";
                     return;
                 }
             }
@@ -342,6 +278,11 @@ namespace LLMVRPrototype
             onSaved?.Invoke(definition);
 
             Close();
+        }
+
+        protected virtual bool ValidateDefinition()
+        {
+            return true;
         }
 
         protected virtual void CancelAndClose()
@@ -406,7 +347,7 @@ namespace LLMVRPrototype
 
         protected string GenerateUniqueId(string displayName)
         {
-            string slug = MakeSlug(displayName);
+            string slug = NamingUtilities.MakeSlug(displayName);
 
             if (string.IsNullOrEmpty(slug))
                 slug = DefinitionTypeName.ToLowerInvariant();
@@ -424,78 +365,11 @@ namespace LLMVRPrototype
 
         private bool RegistryContainsId(string id)
         {
-            // HasDuplicateId expects a definition, so ID lookup is delegated
-            // to the concrete registry implementation.
+            // HasDuplicateId expects a definition, so ID lookup is delegated to the concrete registry implementation.
             return HasId(id);
         }
 
         protected abstract bool HasId(string id);
-
-        protected static string MakeSlug(string value)
-        {
-            if (string.IsNullOrWhiteSpace(value))
-                return string.Empty;
-
-            var result = new StringBuilder();
-            bool separatorPending = false;
-
-            foreach (char character in value.Trim().ToLowerInvariant())
-            {
-                if (char.IsLetterOrDigit(character))
-                {
-                    if (separatorPending && result.Length > 0)
-                        result.Append('-');
-
-                    result.Append(character);
-                    separatorPending = false;
-                }
-                else
-                {
-                    separatorPending = true;
-                }
-            }
-
-            return result.ToString().Trim('-');
-        }
-
-        private static string SanitizeFileName(string fileName)
-        {
-            foreach (char invalidCharacter in
-                     System.IO.Path.GetInvalidFileNameChars())
-            {
-                fileName = fileName.Replace(invalidCharacter, '-');
-            }
-
-            return fileName.Trim();
-        }
-
-        protected static bool EnsureFolderExists(string folderPath)
-        {
-            if (AssetDatabase.IsValidFolder(folderPath))
-                return true;
-
-            string[] parts = folderPath.Split('/');
-
-            if (parts.Length == 0 || parts[0] != "Assets")
-                return false;
-
-            string currentPath = "Assets";
-
-            for (int i = 1; i < parts.Length; i++)
-            {
-                string nextPath = $"{currentPath}/{parts[i]}";
-
-                if (!AssetDatabase.IsValidFolder(nextPath))
-                    AssetDatabase.CreateFolder(currentPath, parts[i]);
-
-                if (!AssetDatabase.IsValidFolder(nextPath))
-                    return false;
-
-                currentPath = nextPath;
-            }
-
-            return true;
-        }
 
         protected virtual void OnDestroy()
         {
@@ -511,6 +385,7 @@ namespace LLMVRPrototype
 
         protected virtual void OnDisable()
         {
+            metadataController?.Dispose();
             metadataController = null;
         }
     }

@@ -6,42 +6,28 @@ using UnityEngine;
 namespace LLMVRPrototype
 {
     [CreateAssetMenu(fileName = "OperationCatalog", menuName = "LLM VR/Operations/Operation Catalog")]
-    public class OperationCatalog : ScriptableObject
+    public class OperationCatalog : Registry<OperationDefinition>
     {
-        [SerializeField]
-        private List<OperationDefinition> operations = new();
+        public IReadOnlyList<OperationDefinition> Operations => (IReadOnlyList<OperationDefinition>)entries;
 
-        public IReadOnlyList<OperationDefinition> Operations => operations;
-
-        private Dictionary<string, OperationDefinition> operationsById;
-
-        public void RebuildIndex()
+        public List<OperationDefinition> GetEnabledOperations()
         {
-            operationsById =
-                new Dictionary<string, OperationDefinition>(
-                    StringComparer.OrdinalIgnoreCase);
+            return (List<OperationDefinition>)base.GetEnabledEntries();
+        }
 
-            foreach (OperationDefinition operation in operations)
-            {
-                if (operation == null)
-                    continue;
+        public void AddOperation(OperationDefinition operation)
+        {
+            base.RegisterEntry(operation);
+        }
 
-                if (string.IsNullOrWhiteSpace(operation.OperationId))
-                    continue;
+        public bool RegisterOperation(OperationDefinition operation)
+        {
+            return base.RegisterEntry(operation);
+        }
 
-                if (operationsById.ContainsKey(operation.OperationId))
-                {
-                    Debug.LogError(
-                        $"Duplicate operation ID: '{operation.OperationId}'.",
-                        operation);
-
-                    continue;
-                }
-
-                operationsById.Add(
-                    operation.OperationId,
-                    operation);
-            }
+        public bool UnregisterOperation(OperationDefinition operation)
+        {
+            return base.UnregisterEntry(operation);
         }
 
         public bool TryGetById(
@@ -50,64 +36,12 @@ namespace LLMVRPrototype
         {
             definition = null;
 
-            if (string.IsNullOrWhiteSpace(operationId))
-                return false;
-
-            if (operationsById == null)
-                RebuildIndex();
-
-            return operationsById.TryGetValue(
-                operationId,
-                out definition);
-        }
-
-        public List<OperationDefinition> GetEnabledOperations()
-        {
-            var result = new List<OperationDefinition>();
-
-            foreach (OperationDefinition operation in operations)
+            if (base.TryGetById(operationId, out RegistryEntryDefinition baseDefinition) && baseDefinition is OperationDefinition opDef)
             {
-                if (operation != null && operation.IsEnabled)
-                    result.Add(operation);
+                definition = opDef;
+                return true;
             }
-
-            return result;
-        }
-
-        public void AddOperation(OperationDefinition operation)
-        {
-            operations.Add(operation);
-            RebuildIndex();
-        }
-
-        public bool RegisterOperation(OperationDefinition operation)
-        {
-            if (operation == null)
-                return false;
-
-            foreach (OperationDefinition existing in operations)
-            {
-                if (existing == null || existing == operation)
-                    continue;
-
-                if (string.Equals(
-                    existing.OperationId,
-                    operation.OperationId,
-                    StringComparison.OrdinalIgnoreCase))
-                {
-                    return false;
-                }
-            }
-
-            if (!operations.Contains(operation))
-                operations.Add(operation);
-
-            return true;
-        }
-
-        public bool UnregisterOperation(OperationDefinition operation)
-        {
-            return operation != null && operations.Remove(operation);
+            return false;
         }
     }
 }

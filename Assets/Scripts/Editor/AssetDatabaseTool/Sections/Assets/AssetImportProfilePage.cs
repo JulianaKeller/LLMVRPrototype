@@ -24,12 +24,19 @@ namespace LLMVRPrototype
         private readonly VisualElement propertyContainer;
 
         private Label selectedCategoryLabel;
+        private Label title;
 
         private Foldout selectedTagsFoldout;
         private VisualElement selectedTagsContainer;
 
         private Foldout selectedOperationsFoldout;
         private VisualElement selectedOperationsContainer;
+
+        private readonly AssetImportTaxonomySession taxonomySession;
+
+        private VisualElement categorySelectorContainer;
+        private VisualElement tagSelectorContainer;
+        private VisualElement operationSelectorContainer;
 
         private readonly TaxonomySelectionState<AssetCategoryDefinition> categorySelection;
         private readonly TaxonomySelectionState<AssetTagDefinition> tagSelection;
@@ -52,12 +59,13 @@ namespace LLMVRPrototype
 
         private Vector3Field importRotationField;
 
-        public AssetImportProfilePage(VisualElement parent, AssetImportItem item, Action<Sprite, Texture2D, Sprite, Texture2D> replaceGeneratedThumbnail = null)
+        public AssetImportProfilePage(VisualElement parent, AssetImportItem item, AssetImportTaxonomySession taxonomySession, Action<Sprite, Texture2D, Sprite, Texture2D> replaceGeneratedThumbnail = null)
         {
             if (parent == null)
                 throw new ArgumentNullException(nameof(parent));
 
             this.item = item ?? throw new ArgumentNullException(nameof(item));
+            this.taxonomySession = taxonomySession ?? throw new ArgumentNullException(nameof(taxonomySession));
 
             definition = item.Definition;
 
@@ -79,6 +87,9 @@ namespace LLMVRPrototype
             root.Add(propertyContainer);
             parent.Add(root);
 
+            taxonomySession.DefinitionRegistered += HandleTaxonomyDefinitionRegistered;
+            taxonomySession.DefinitionChanged += HandleTaxonomyDefinitionChanged;
+
             Build(replaceGeneratedThumbnail);
         }
 
@@ -97,15 +108,27 @@ namespace LLMVRPrototype
             root.Bind(serializedObject);
         }
 
+        private void AddHeading(string text, VisualElement container)
+        {
+            var label = new Label(text);
+
+            label.style.fontSize = 16;
+            label.style.marginTop = 12;
+            label.style.marginBottom = 5;
+            label.style.unityFontStyleAndWeight = FontStyle.Bold;
+
+            container.Add(label);
+        }
+
         private void BuildHeader()
         {
             VisualElement header = new VisualElement();
             header.style.marginBottom = 12;
 
-            Label title = new Label(item.Candidate.PreliminaryName);
+            title = new Label(definition.DisplayName);
             title.style.fontSize = 18;
             title.style.unityFontStyleAndWeight = FontStyle.Bold;
-            title.style.marginBottom = 4;
+            title.style.marginBottom = 6;
 
             Label sourcePath = new Label(item.Candidate.AssetPath);
             sourcePath.style.fontSize = 11;
@@ -224,12 +247,13 @@ namespace LLMVRPrototype
 
         private void BuildProperties()
         {
+            // TODO update tag and category and operation hierarchy after metadata generation
             propertyContainer.Clear();
 
             SerializedProperty iterator = serializedObject.GetIterator();
-
             bool enterChildren = true;
 
+            // Build basic properties first
             while (iterator.NextVisible(enterChildren))
             {
                 enterChildren = false;
@@ -240,24 +264,18 @@ namespace LLMVRPrototype
 
                 if (iterator.propertyPath == "categoryId")
                 {
-                    BuildCategorySelector(iterator.Copy());
                     continue;
                 }
                 if (iterator.propertyPath == "tagIds")
                 {
-                    BuildTagSelector(iterator.Copy());
                     continue;
                 }
                 if (iterator.propertyPath == "supportedOperationIds")
                 {
-                    BuildOperationSelector(iterator.Copy());
                     continue;
                 }
-
-                // Object rotation gets its own control because changing it must regenerate the thumbnail.
                 if (iterator.propertyPath == "importRotation" && definition is ObjectAssetDefinition)
                 {
-                    BuildImportRotationField(iterator.Copy());
                     continue;
                 }
 
@@ -268,6 +286,46 @@ namespace LLMVRPrototype
                 propertyField.style.marginBottom = 16;
 
                 propertyContainer.Add(propertyField);
+            }
+
+            iterator.Reset();
+            enterChildren = true;
+
+            // Build hierarchical property selectors
+            while (iterator.NextVisible(enterChildren))
+            {
+                enterChildren = false;
+
+                // The Script reference is an internal Unity field and should not be editable
+                if (iterator.propertyPath == "m_Script")
+                    continue;
+
+                if (iterator.propertyPath == "categoryId")
+                {
+                    AddHeading("Categories", propertyContainer);
+                    BuildCategorySelector(iterator.Copy());
+                    continue;
+                }
+                if (iterator.propertyPath == "tagIds")
+                {
+                    AddHeading("Tags", propertyContainer);
+                    BuildTagSelector(iterator.Copy());
+                    continue;
+                }
+                if (iterator.propertyPath == "supportedOperationIds")
+                {
+                    AddHeading("Operations", propertyContainer);
+                    BuildOperationSelector(iterator.Copy());
+                    continue;
+                }
+
+                // Object rotation gets its own control because changing it must regenerate the thumbnail.
+                if (iterator.propertyPath == "importRotation" && definition is ObjectAssetDefinition)
+                {
+                    AddHeading("Rotation", propertyContainer);
+                    BuildImportRotationField(iterator.Copy());
+                    continue;
+                }
             }
         }
 
@@ -282,21 +340,42 @@ namespace LLMVRPrototype
 
             var container = new Foldout { text = "Category", value = true };
 
+            categorySelectorContainer = new VisualElement();
+            container.Add(categorySelectorContainer);
+
+            propertyContainer.Add(container);
+
+            RefreshCategorySelectorVisuals();
+        }
+
+        private void RefreshCategorySelectorVisuals()
+        {
+            if (categorySelectorContainer == null)
+                return;
+
+            categorySelectorContainer.Clear();
+
             selectedCategoryLabel = new Label();
             selectedCategoryLabel.style.marginBottom = 8;
             selectedCategoryLabel.style.unityFontStyleAndWeight = FontStyle.Bold;
-            container.Add(selectedCategoryLabel);
+
+            categorySelectorContainer.Add(selectedCategoryLabel);
+
+            IEnumerable<AssetCategoryDefinition> categories =
+                AssetDatabaseAccessor.CategoryRegistry.Categories
+                    .Where(category => category != null)
+                    .ToList();
 
             categorySearch = new TaxonomySearchField<AssetCategoryDefinition>(
                 "Search Categories",
-                AssetDatabaseAccessor.CategoryRegistry.Categories,
+                categories,
                 category => category.DisplayName,
                 category => category.CategoryId,
                 category => category.Synonyms,
                 SelectCategory);
 
             categoryHierarchy = new TaxonomyHierarchyView<AssetCategoryDefinition>(
-                AssetDatabaseAccessor.CategoryRegistry.Categories,
+                categories,
                 category => category.DisplayName,
                 category => category.ParentCategory,
                 category => category.CategoryId,
@@ -304,10 +383,10 @@ namespace LLMVRPrototype
                 categorySelection.IsSelected,
                 whatIsBeingSelected: "Category");
 
-            container.Add(categorySearch.Root);
-            container.Add(categoryHierarchy.Root);
+            categorySelectorContainer.Add(categorySearch.Root);
+            categorySelectorContainer.Add(categoryHierarchy.Root);
 
-            propertyContainer.Add(container);
+            RefreshSelectedCategory();
         }
 
         private void SelectCategory(AssetCategoryDefinition category)
@@ -365,16 +444,37 @@ namespace LLMVRPrototype
             selectedTagsFoldout.Add(selectedTagsContainer);
             container.Add(selectedTagsFoldout);
 
+            tagSelectorContainer = new VisualElement();
+            container.Add(tagSelectorContainer);
+
+            propertyContainer.Add(container);
+
+            RefreshTagSelectorVisuals();
+            RefreshSelectedTags();
+        }
+
+        private void RefreshTagSelectorVisuals()
+        {
+            if (tagSelectorContainer == null)
+                return;
+
+            tagSelectorContainer.Clear();
+
+            IEnumerable<AssetTagDefinition> tags =
+                AssetDatabaseAccessor.TagRegistry.Tags
+                    .Where(tag => tag != null)
+                    .ToList();
+
             tagSearch = new TaxonomySearchField<AssetTagDefinition>(
                 "Search Tags",
-                AssetDatabaseAccessor.TagRegistry.Tags,
+                tags,
                 tag => tag.DisplayName,
                 tag => tag.TagId,
                 tag => tag.Synonyms,
                 ToggleTag);
 
             tagHierarchy = new TaxonomyHierarchyView<AssetTagDefinition>(
-                AssetDatabaseAccessor.TagRegistry.Tags,
+                tags,
                 tag => tag.DisplayName,
                 tag => tag.ParentTag,
                 tag => tag.TagId,
@@ -382,12 +482,8 @@ namespace LLMVRPrototype
                 tagSelection.IsSelected,
                 whatIsBeingSelected: "Tag");
 
-            container.Add(tagSearch.Root);
-            container.Add(tagHierarchy.Root);
-
-            propertyContainer.Add(container);
-
-            RefreshSelectedTags();
+            tagSelectorContainer.Add(tagSearch.Root);
+            tagSelectorContainer.Add(tagHierarchy.Root);
         }
 
         private void ToggleTag(AssetTagDefinition tag)
@@ -453,18 +549,36 @@ namespace LLMVRPrototype
             selectedOperationsFoldout.Add(selectedOperationsContainer);
             container.Add(selectedOperationsFoldout);
 
+            operationSelectorContainer = new VisualElement();
+            container.Add(operationSelectorContainer);
+
+            propertyContainer.Add(container);
+
+            RefreshOperationSelectorVisuals();
+            RefreshSelectedOperations();
+        }
+
+        private void RefreshOperationSelectorVisuals()
+        {
+            if (operationSelectorContainer == null)
+                return;
+
+            operationSelectorContainer.Clear();
+
+            IEnumerable<OperationDefinition> operations =
+                AssetDatabaseAccessor.OperationCatalog.Operations
+                    .Where(operation => operation != null)
+                    .ToList();
+
             operationSearch = new TaxonomySearchField<OperationDefinition>(
                 "Search Operations",
-                AssetDatabaseAccessor.OperationCatalog.Operations,
+                operations,
                 operation => operation.DisplayName,
                 operation => operation.OperationId,
                 null,
                 ToggleOperation);
 
-            container.Add(operationSearch.Root);
-            propertyContainer.Add(container);
-
-            RefreshSelectedOperations();
+            operationSelectorContainer.Add(operationSearch.Root);
         }
 
         private void ToggleOperation(OperationDefinition operation)
@@ -501,6 +615,41 @@ namespace LLMVRPrototype
 
             if (operationSelection.SelectedIds.Count == 0)
                 selectedOperationsContainer.Add(new Label("No operations selected."));
+        }
+
+        #endregion
+
+        #region Selector Update Handlers
+
+        private void HandleTaxonomyDefinitionRegistered(ScriptableObject definition)
+        {
+            if (isDisposed || definition == null)
+                return;
+
+            if (definition is AssetCategoryDefinition)
+                RefreshCategorySelectorVisuals();
+
+            if (definition is AssetTagDefinition)
+                RefreshTagSelectorVisuals();
+
+            if (definition is OperationDefinition)
+                RefreshOperationSelectorVisuals();
+        }
+
+        private void HandleTaxonomyDefinitionChanged()
+        {
+            if (isDisposed)
+                return;
+
+            // Generated metadata can change display names and synonyms,
+            // so rebuild the search controls as well as the hierarchy views.
+            RefreshCategorySelectorVisuals();
+            RefreshTagSelectorVisuals();
+            RefreshOperationSelectorVisuals();
+
+            RefreshSelectedCategory();
+            RefreshSelectedTags();
+            RefreshSelectedOperations();
         }
 
         #endregion
@@ -591,6 +740,8 @@ namespace LLMVRPrototype
 
         #endregion
 
+        #region UI Update Methods
+
         public void ApplyChanges()
         {
             serializedObject.ApplyModifiedProperties();
@@ -598,8 +749,34 @@ namespace LLMVRPrototype
 
         public void Refresh()
         {
-            ApplyChanges();
+            //ApplyChanges();
             serializedObject.Update();
+        }
+
+        public void RefreshFromDefinition()
+        {
+            // TODO call this somewhere
+            serializedObject.Update();
+
+            SerializedProperty categoryProperty = serializedObject.FindProperty("categoryId");
+            SerializedProperty tagsProperty = serializedObject.FindProperty("tagIds");
+            SerializedProperty operationsProperty = serializedObject.FindProperty("supportedOperationIds");
+
+            categorySelection.SetSelectedIds(
+                categoryProperty == null || string.IsNullOrWhiteSpace(categoryProperty.stringValue)
+                    ? Array.Empty<string>()
+                    : new[] { categoryProperty.stringValue });
+
+            tagSelection.SetSelectedIds(ReadStringArray(tagsProperty));
+            operationSelection.SetSelectedIds(ReadStringArray(operationsProperty));
+
+            RefreshSelectedCategory();
+            RefreshSelectedTags();
+            RefreshSelectedOperations();
+
+            title.text = definition.DisplayName;
+            categoryHierarchy?.Refresh();
+            tagHierarchy?.Refresh();
         }
 
         // When navigating away from the profile page, this applies pending changes
@@ -617,6 +794,8 @@ namespace LLMVRPrototype
             }
         }
 
+        #endregion
+
         public void Dispose()
         {
             if (isDisposed)
@@ -624,11 +803,15 @@ namespace LLMVRPrototype
 
             isDisposed = true;
 
-            // Releases PreviewRenderUtility and its temporary preview objects.
+            if (taxonomySession != null)
+            {
+                taxonomySession.DefinitionRegistered -= HandleTaxonomyDefinitionRegistered;
+                taxonomySession.DefinitionChanged -= HandleTaxonomyDefinitionChanged;
+            }
+
             objectThumbnailPreview?.Dispose();
             objectThumbnailPreview = null;
 
-            // Remove this page from its parent visual element.
             root.RemoveFromHierarchy();
 
             thumbnailPreview = null;

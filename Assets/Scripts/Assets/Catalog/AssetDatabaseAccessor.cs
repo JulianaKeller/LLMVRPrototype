@@ -26,5 +26,33 @@ namespace LLMVRPrototype.Assets
         public static AssetCategoryRegistry CategoryRegistry => Config.CategoryRegistry;
         public static AssetTagRegistry TagRegistry => Config.TagRegistry;
         public static OperationCatalog OperationCatalog => Config.OperationCatalog;
+
+        public static bool RegisterDefinition(RegistryEntryDefinition definition)
+        {
+            if (definition is AssetCategoryDefinition categoryDefinition)
+            {
+                return CategoryRegistry.RegisterCategory(categoryDefinition);
+            }
+            else if (definition is AssetTagDefinition tagDefinition)
+            {
+                return TagRegistry.RegisterTag(tagDefinition);
+            }
+            else if (definition is OperationDefinition operationDefinition)
+            {
+                return OperationCatalog.RegisterOperation(operationDefinition);
+            }
+            Debug.LogWarning($"Attempted to register an unsupported definition type: {definition.GetType().Name}");
+            return false;
+        }
+
+        public static bool RegisterDefinition(ScriptableObject definition)
+        {
+            if (definition is RegistryEntryDefinition registryEntryDefinition)
+            {
+                return RegisterDefinition(registryEntryDefinition);
+            }
+            Debug.LogWarning($"Attempted to register an unsupported definition type: {definition.GetType().Name}");
+            return false;
+        }
     }
 }
