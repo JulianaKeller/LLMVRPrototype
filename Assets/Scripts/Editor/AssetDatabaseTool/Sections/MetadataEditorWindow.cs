@@ -1,10 +1,10 @@
 using LLMVRPrototype.EditorTools;
 using System;
-using System.Text;
 using UnityEditor;
 using UnityEditor.UIElements;
 using UnityEngine;
 using UnityEngine.UIElements;
+using LLMVRPrototype.Assets;
 
 namespace LLMVRPrototype
 {

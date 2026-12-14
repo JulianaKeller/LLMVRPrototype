@@ -3,7 +3,7 @@ using System.Linq;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-namespace LLMVRPrototype
+namespace LLMVRPrototype.Assets
 {
     public abstract class RegistryEntryDefinition : ScriptableObject
     {

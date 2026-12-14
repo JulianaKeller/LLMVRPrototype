@@ -2,7 +2,7 @@ using LLMVRPrototype.LLM.Providers;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Unity.VisualScripting;
+using LLMVRPrototype.Assets;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;

@@ -4,7 +4,7 @@ using UnityEngine;
 namespace LLMVRPrototype.Assets
 {
     [CreateAssetMenu(fileName = "AudioAsset", menuName = "LLM VR/Assets/Audio Definition")]
-    public class AudioAssetDefinition : AssetDefinition
+    public class AudioAssetDefinition : ResourceAssetDefinition
     {
         [SerializeField] private AudioClip audioClip;
 

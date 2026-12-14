@@ -5,7 +5,7 @@ using UnityEngine;
 namespace LLMVRPrototype.Assets
 {
     [CreateAssetMenu(fileName = "MaterialAsset", menuName = "LLM VR/Assets/Material Definition")]
-    public class MaterialAssetDefinition : AssetDefinition
+    public class MaterialAssetDefinition : ResourceAssetDefinition
     {
         [SerializeField] private Material material;
         [LLMMetadataField("List of dominant colors in the material.")]

@@ -6,7 +6,7 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using UnityEditor;
 using UnityEngine;
-using LLMVRPrototype;
+using LLMVRPrototype.Assets;
 
 namespace LLMVRPrototype.EditorTools
 {

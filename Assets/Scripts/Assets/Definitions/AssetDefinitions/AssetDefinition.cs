@@ -6,7 +6,7 @@ using UnityEditor;
 using UnityEngine;
 using LLMVRPrototype.EditorTools;
 
-namespace LLMVRPrototype
+namespace LLMVRPrototype.Assets
 {
     public abstract class AssetDefinition : RegistryEntryDefinition
     {

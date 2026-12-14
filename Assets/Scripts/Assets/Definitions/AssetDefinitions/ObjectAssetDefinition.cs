@@ -6,10 +6,8 @@ using UnityEngine;
 namespace LLMVRPrototype.Assets
 {
     [CreateAssetMenu(fileName = "ObjectAsset", menuName = "LLM VR/Assets/Object Definition")]
-    public class ObjectAssetDefinition : AssetDefinition {
-        [Header("Prefab")]
-        [SerializeField] private GameObject prefab;
-
+    public class ObjectAssetDefinition : PrefabAssetDefinition
+    {
         [Header("Physical Properties")]
         [LLMMetadataField("Approximate physical dimensions of the object in meters.")]
         [SerializeField] private Vector3 physicalSize = Vector3.one;
@@ -19,13 +17,7 @@ namespace LLMVRPrototype.Assets
 
         public Vector3 ImportRotation => importRotation;
 
-        public GameObject Prefab => prefab;
         public Vector3 PhysicalSize => physicalSize;
-
-        protected override string GetAssetPath()
-        {
-            return prefab != null ? AssetDatabase.GetAssetPath(prefab) : string.Empty;
-        }
 
         public override string DefinitionType()
         {

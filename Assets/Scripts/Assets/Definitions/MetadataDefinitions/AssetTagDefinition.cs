@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace LLMVRPrototype
+namespace LLMVRPrototype.Assets
 {
     [CreateAssetMenu(fileName = "AssetTag", menuName = "LLM VR/Database/Tag Definition")]
     public class AssetTagDefinition : RegistryEntryDefinition

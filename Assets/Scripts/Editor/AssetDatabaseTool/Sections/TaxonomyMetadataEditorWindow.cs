@@ -1,7 +1,7 @@
 using LLMVRPrototype.EditorTools;
 using System.Collections.Generic;
 using UnityEditor;
-using UnityEngine;
+using LLMVRPrototype.Assets;
 using UnityEngine.UIElements;
 
 namespace LLMVRPrototype
