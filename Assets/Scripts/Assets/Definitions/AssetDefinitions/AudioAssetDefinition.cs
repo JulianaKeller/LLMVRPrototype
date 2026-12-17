@@ -10,7 +10,7 @@ namespace LLMVRPrototype.Assets
 
         public AudioClip AudioClip => audioClip;
 
-        protected override string GetAssetPath()
+        public override string GetAssetPath()
         {
             return audioClip != null ? AssetDatabase.GetAssetPath(audioClip) : string.Empty;
         }

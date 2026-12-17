@@ -12,4 +12,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 07c195c91de70ed4b824192196d44f15, type: 3}
   m_Name: AssetCatalog
   m_EditorClassIdentifier: Assembly-CSharp::LLMVRPrototype.AssetCatalog
-  assets: []
+  entries: []

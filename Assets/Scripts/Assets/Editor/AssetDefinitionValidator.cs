@@ -146,7 +146,7 @@ namespace LLMVRPrototype.Assets.Editor
         {
             switch (asset)
             {
-                case ObjectAssetDefinition prefabDefinition:
+                case PrefabAssetDefinition prefabDefinition:
                     if (prefabDefinition.Prefab == null)
                         errors.Add($"{context}: Missing prefab reference.");
                     break;

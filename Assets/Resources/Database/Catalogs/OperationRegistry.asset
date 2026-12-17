@@ -12,4 +12,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 83b48997f39eb5c4fb3b0c4f56366af5, type: 3}
   m_Name: OperationRegistry
   m_EditorClassIdentifier: Assembly-CSharp::LLMVRPrototype.OperationCatalog
-  entries: []
+  entries:
+  - id: move-object_e50a3e1f6fc247088ee47f356fc57d79
+    definition: {fileID: 11400000, guid: 04e7e5370a37aad4ca6136361626b9fd, type: 2}
+    parentId: 
+  - id: change-scale_7f75ff9fcb8d444a91fac62886671447
+    definition: {fileID: 11400000, guid: 735438fe7abd5924f87225033a111e71, type: 2}
+    parentId: 
+  - id: rotate-object_3142edd2880946de9dfb032b882d3e18
+    definition: {fileID: 11400000, guid: d6fc211bb83308b4089598327d6b4e24, type: 2}
+    parentId: 
+  - id: change-color_ae7b9d51023944599632e9c1b9488779
+    definition: {fileID: 11400000, guid: 179f42df5de63f2469cc319ff39a6133, type: 2}
+    parentId: 

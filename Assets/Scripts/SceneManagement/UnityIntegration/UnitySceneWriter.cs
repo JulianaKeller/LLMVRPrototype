@@ -362,7 +362,7 @@ namespace LLMVRPrototype.SceneGeneration.UnityIntegration
                     string instanceId = entry.Key;
                     GameObject gameObject;
 
-                    if (existingObjects.TryGetValue(instanceId,´out UnitySceneObject existing))
+                    if (existingObjects.TryGetValue(instanceId,out UnitySceneObject existing))
                     {
                         gameObject = existing.gameObject;
                     }

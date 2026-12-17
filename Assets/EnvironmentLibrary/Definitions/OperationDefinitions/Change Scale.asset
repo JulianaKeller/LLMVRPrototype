@@ -1,0 +1,76 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 71bb5d9d1ba779b409d7090273353f85, type: 3}
+  m_Name: Change Scale
+  m_EditorClassIdentifier: Assembly-CSharp::LLMVRPrototype.Assets.OperationDefinition
+  id: change-scale_7f75ff9fcb8d444a91fac62886671447
+  displayName: Change Scale
+  description: Modifies the physical dimensions and spatial extent of an asset or object along one or more axes. Used to enlarge, shrink, or proportionally resize elements within the environment.
+  synonyms:
+  - Resize
+  - Rescale
+  - Adjust Size
+  - Dimensions
+  isEnabled: 0
+  targetType: 1
+  requiresTarget: 1
+  parameters:
+  - parameterId: scale
+    displayName: Scale
+    description: The scaling factor to apply along the X, Y, and Z axes.
+    parameterType: 4
+    isRequired: 1
+    floatConfiguration:
+      HasDefaultValue: 0
+      HasMinimum: 0
+      HasMaximum: 0
+      Minimum: 0
+      Maximum: 0
+      DefaultValue: 0
+      AllowedValues: []
+    vector3Configuration:
+      HasDefaultValue: 1
+      HasMinimum: 1
+      HasMaximum: 0
+      Minimum: {x: 0.0001, y: 0.0001, z: 0.0001}
+      Maximum: {x: 0, y: 0, z: 0}
+      DefaultValue: {x: 1, y: 1, z: 1}
+      AllowedValues: []
+    colorConfiguration:
+      HasDefaultValue: 0
+      DefaultValue: {r: 0, g: 0, b: 0, a: 0}
+      AllowedValues: []
+    stringConfiguration:
+      HasDefaultValue: 0
+      DefaultValue: 
+      AllowedValues: []
+    booleanConfiguration:
+      HasDefaultValue: 0
+      DefaultValue: 0
+    enumConfiguration:
+      HasDefaultValue: 0
+      DefaultValue: 
+      AllowedValues: []
+    assetReferenceConfiguration:
+      HasDefaultValue: 0
+      DefaultValue: 
+      AllowedValues: []
+    integerParameterConfiguration:
+      HasDefaultValue: 0
+      HasMinimum: 0
+      HasMaximum: 0
+      Minimum: 0
+      Maximum: 0
+      DefaultValue: 0
+      AllowedValues: 
+  promptPolicy: 3
+  executorId: 

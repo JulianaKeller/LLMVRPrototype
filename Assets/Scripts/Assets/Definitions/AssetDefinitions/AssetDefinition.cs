@@ -28,7 +28,7 @@ namespace LLMVRPrototype.Assets
         public Sprite Thumbnail => thumbnail;
         public IReadOnlyList<string> SupportedOperationIds => supportedOperationIds;
 
-        protected abstract string GetAssetPath();
+        public abstract string GetAssetPath();
 
         public override MetadataGenerationInput CreateMetadataGenerationInput()
         {

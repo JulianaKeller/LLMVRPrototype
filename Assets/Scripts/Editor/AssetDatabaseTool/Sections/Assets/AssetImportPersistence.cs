@@ -111,6 +111,9 @@ namespace LLMVRPrototype
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
 
+                // Register in the catalog.
+                AssetDatabaseAccessor.AssetCatalog.AddAsset(definition);
+
                 item.MarkSaved();
                 return true;
             }

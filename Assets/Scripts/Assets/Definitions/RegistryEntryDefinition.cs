@@ -7,7 +7,8 @@ namespace LLMVRPrototype.Assets
 {
     public abstract class RegistryEntryDefinition : ScriptableObject
     {
-        [SerializeField] protected string id; // e.g. environment.skyboxes
+        [ReadOnly]
+        [SerializeField] protected string id;
         [LLMMetadataField("User-friendly name for the asset.")]
         [SerializeField] protected string displayName;
         [LLMMetadataField("Detailed description of the asset.")]

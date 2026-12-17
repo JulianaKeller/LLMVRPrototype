@@ -27,6 +27,82 @@ namespace LLMVRPrototype
 
         private bool isRebuilding;
 
+        protected virtual void OnIndexRebuilt() { }
+
+        protected bool TryGetById(string id, out RegistryEntryDefinition definition)
+        {
+            definition = null;
+
+            if (entriesById == null)
+                RebuildIndex();
+
+            if (entriesById.TryGetValue(id?.Trim() ?? string.Empty, out RegistryEntry<T> record))
+            {
+                definition = record?.definition;
+                return definition != null;
+            }
+
+            return false;
+        }
+
+        public bool ContainsId(string id)
+        {
+            return TryGetById(id, out _);
+        }
+
+        public bool ContainsNameFuzzy(string displayName, out string id)
+        {
+            id = string.Empty;
+
+            if (string.IsNullOrWhiteSpace(displayName) || entries == null)
+                return false;
+
+            List<T> definitions = GetValidDefinitions();
+
+            List<TaxonomySearchUtility.SearchResult<T>> results =
+                TaxonomySearchUtility.Search(
+                    definitions,
+                    displayName,
+                    entry => entry.DisplayName,
+                    entry => entry.Id,
+                    entry => entry.Synonyms,
+                    maxResults: 1);
+
+            if (results.Count == 0)
+                return false;
+
+            id = results[0].Definition.Id;
+            return true;
+        }
+
+        public bool ContainsName(string displayName, out string id)
+        {
+            id = string.Empty;
+
+            if (string.IsNullOrWhiteSpace(displayName))
+                return false;
+
+            foreach (T entry in GetValidDefinitions())
+            {
+                if (NamingUtilities.NamesMatch(entry.DisplayName, displayName))
+                {
+                    id = entry.Id;
+                    return true;
+                }
+
+                foreach (string synonym in entry.Synonyms)
+                {
+                    if (NamingUtilities.NamesMatch(synonym, displayName))
+                    {
+                        id = entry.Id;
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>
         /// Returns the parent ID of a definition.
         /// Override in registries that support hierarchical definitions.
@@ -70,6 +146,8 @@ namespace LLMVRPrototype
                 RefreshEntryMetadata();
 
                 RebuildIdEntryIndex();
+
+                OnIndexRebuilt();
             }
             finally
             {
@@ -192,86 +270,12 @@ namespace LLMVRPrototype
             }
         }
 
-        protected bool TryGetById(string id, out RegistryEntryDefinition definition)
-        {
-            definition = null;
-
-            if (entriesById == null)
-                RebuildIndex();
-
-            if (entriesById.TryGetValue(id?.Trim() ?? string.Empty, out RegistryEntry<T> record))
-            {
-                definition = record?.definition;
-                return definition != null;
-            }
-
-            return false;
-        }
-
         public IReadOnlyList<T> GetEnabledEntries()
         {
             return entries
                 .Where(record => record != null && record.definition != null && record.definition.IsEnabled)
                 .Select(record => record.definition)
                 .ToList();
-        }
-
-        public bool ContainsId(string id)
-        {
-            return TryGetById(id, out _);
-        }
-
-        public bool ContainsNameFuzzy(string displayName, out string id)
-        {
-            id = string.Empty;
-
-            if (string.IsNullOrWhiteSpace(displayName) || entries == null)
-                return false;
-
-            List<T> definitions = GetValidDefinitions();
-
-            List<TaxonomySearchUtility.SearchResult<T>> results =
-                TaxonomySearchUtility.Search(
-                    definitions,
-                    displayName,
-                    entry => entry.DisplayName,
-                    entry => entry.Id,
-                    entry => entry.Synonyms,
-                    maxResults: 1);
-
-            if (results.Count == 0)
-                return false;
-
-            id = results[0].Definition.Id;
-            return true;
-        }
-
-        public bool ContainsName(string displayName, out string id)
-        {
-            id = string.Empty;
-
-            if (string.IsNullOrWhiteSpace(displayName))
-                return false;
-
-            foreach (T entry in GetValidDefinitions())
-            {
-                if (NamingUtilities.NamesMatch(entry.DisplayName, displayName))
-                {
-                    id = entry.Id;
-                    return true;
-                }
-
-                foreach (string synonym in entry.Synonyms)
-                {
-                    if (NamingUtilities.NamesMatch(synonym, displayName))
-                    {
-                        id = entry.Id;
-                        return true;
-                    }
-                }
-            }
-
-            return false;
         }
 
         private List<T> GetValidDefinitions()

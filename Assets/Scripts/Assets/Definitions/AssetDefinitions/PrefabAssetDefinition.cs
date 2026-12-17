@@ -12,7 +12,7 @@ namespace LLMVRPrototype.Assets
         [SerializeField] private GameObject prefab;
         public GameObject Prefab => prefab;
 
-        protected override string GetAssetPath()
+        public override string GetAssetPath()
         {
             return prefab != null ? AssetDatabase.GetAssetPath(prefab) : string.Empty;
         }

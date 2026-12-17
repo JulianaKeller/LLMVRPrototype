@@ -11,11 +11,13 @@ namespace LLMVRPrototype.EditorTools
         public static readonly List<Type> AvailableDefinitionTypes = new()
         {
             typeof(ObjectAssetDefinition),
+            typeof(PrefabAssetDefinition),
             typeof(ParticleSystemAssetDefinition),
             typeof(LightAssetDefinition),
             typeof(TextureAssetDefinition),
             typeof(MaterialAssetDefinition),
             typeof(AudioAssetDefinition),
+            typeof(AudioSourceAssetDefinition),
             typeof(GenericAssetDefinition)
         };
 
@@ -35,14 +37,12 @@ namespace LLMVRPrototype.EditorTools
 
             if (asset is GameObject gameObject)
             {
-                ParticleSystem particleSystem =
-                    gameObject.GetComponentInChildren<ParticleSystem>(true);
+                ParticleSystem particleSystem = gameObject.GetComponentInChildren<ParticleSystem>(true);
 
                 if (particleSystem != null)
                     return typeof(ParticleSystemAssetDefinition);
 
-                Light light =
-                    gameObject.GetComponentInChildren<Light>(true);
+                Light light = gameObject.GetComponentInChildren<Light>(true);
 
                 if (light != null)
                     return typeof(LightAssetDefinition);
@@ -78,6 +78,12 @@ namespace LLMVRPrototype.EditorTools
 
             if (definitionType == typeof(GenericAssetDefinition))
                 return "Generic";
+
+            if (definitionType == typeof(AudioSourceAssetDefinition))
+                return "Audio Source";
+
+            if (definitionType == typeof(PrefabAssetDefinition))
+                return "Prefab";
 
             return definitionType.Name;
         }

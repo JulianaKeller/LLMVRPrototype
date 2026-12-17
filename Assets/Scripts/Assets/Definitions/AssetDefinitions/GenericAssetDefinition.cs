@@ -11,7 +11,7 @@ namespace LLMVRPrototype.Assets
 
         public Object SourceAsset => sourceAsset;
 
-        protected override string GetAssetPath()
+        public override string GetAssetPath()
         {
             return sourceAsset != null ? AssetDatabase.GetAssetPath(sourceAsset) : string.Empty;
         }

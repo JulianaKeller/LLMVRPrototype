@@ -15,7 +15,7 @@ namespace LLMVRPrototype.Assets
 
         public IReadOnlyList<Color> DominantColors => dominantColors;
 
-        protected override string GetAssetPath()
+        public override string GetAssetPath()
         {
             return material != null ? AssetDatabase.GetAssetPath(material) : string.Empty;
         }

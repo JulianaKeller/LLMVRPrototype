@@ -19,3 +19,6 @@ MonoBehaviour:
   - id: category-68e613ed3eec48a0a69981da7fa1836c
     definition: {fileID: 11400000, guid: 8a2b86d0b6e72f246b9071b0ccbf9545, type: 2}
     parentId: category-cdc704c0655b41619f75e8b196b74939
+  - id: category_2bd36c70b6cb4994983111405ec42bfc
+    definition: {fileID: 11400000, guid: 8bf9b06bb8d297f4ca09b666e3362e14, type: 2}
+    parentId: 

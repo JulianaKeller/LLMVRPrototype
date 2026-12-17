@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0fe6f23de9f1caa4f90745667d125375, type: 3}
+  m_Name: Furniture
+  m_EditorClassIdentifier: Assembly-CSharp::LLMVRPrototype.Assets.AssetCategoryDefinition
+  id: category_2bd36c70b6cb4994983111405ec42bfc
+  displayName: Furniture
+  description: Functional and decorative freestanding or fitted equipment designed to support human activities, including seating, surfaces, and storage for interior and exterior spaces.
+  synonyms:
+  - furnishings
+  - home decor pieces
+  - living fixtures
+  - interior fittings
+  - household equipment
+  isEnabled: 1
+  parentCategory: {fileID: 0}

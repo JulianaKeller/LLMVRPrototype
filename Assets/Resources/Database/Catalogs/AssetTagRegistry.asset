@@ -12,4 +12,22 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d9c13745ad51202468741159206d81e0, type: 3}
   m_Name: AssetTagRegistry
   m_EditorClassIdentifier: Assembly-CSharp::LLMVRPrototype.Assets.AssetTagRegistry
-  entries: []
+  entries:
+  - id: tag_adcdb1cbfd7148ecb34fe7f098a1120d
+    definition: {fileID: 11400000, guid: c8b5f79fc4b1ce846ac7c72a914077a4, type: 2}
+    parentId: 
+  - id: tag_c7c0deb0b0944320b0812c65acdb1952
+    definition: {fileID: 11400000, guid: 15e41a9c55793d643af6248bd0360f3f, type: 2}
+    parentId: 
+  - id: tag_74d7f3309166446cb017a9e3680f00b7
+    definition: {fileID: 11400000, guid: 7f487dec1ab3f444aaf0040fad6a8dd9, type: 2}
+    parentId: 
+  - id: tag_34f2a62411ec48d397e00b55e7242569
+    definition: {fileID: 11400000, guid: ea40a4d576bfa2b4e8305a8805952a0a, type: 2}
+    parentId: 
+  - id: tag_b47a3e8b1a994d2ab6d7ff031936a2e2
+    definition: {fileID: 11400000, guid: 42c064628eb902b4186f59ba92f9220d, type: 2}
+    parentId: 
+  - id: tag_5f7f938eb797423e8f638415e0b6d2c7
+    definition: {fileID: 11400000, guid: 1f5d8b61cc856dd45a75323f967517b7, type: 2}
+    parentId: 

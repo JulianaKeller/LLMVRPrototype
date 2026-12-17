@@ -282,6 +282,10 @@ namespace LLMVRPrototype
                 SerializedProperty property = iterator.Copy();
 
                 PropertyField propertyField = new PropertyField(property);
+
+                if (property.propertyPath == "id")
+                    propertyField.SetEnabled(false);
+
                 propertyField.Bind(serializedObject);
                 propertyField.style.marginBottom = 16;
 

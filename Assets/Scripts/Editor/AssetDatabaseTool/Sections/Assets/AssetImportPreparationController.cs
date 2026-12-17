@@ -120,7 +120,7 @@ namespace LLMVRPrototype.EditorTools
 
             SerializedObject serializedDefinition = new SerializedObject(definition);
 
-            SetStringProperty(serializedDefinition, "id", Guid.NewGuid().ToString("N"));
+            SetStringProperty(serializedDefinition, "id", NamingUtilities.GenerateId(candidate.PreliminaryName.Trim()));
 
             SetStringProperty(serializedDefinition, "displayName", candidate.PreliminaryName.Trim());
             SetStringProperty(serializedDefinition, "description", candidate.PreliminaryDescription ?? string.Empty);
@@ -140,8 +140,12 @@ namespace LLMVRPrototype.EditorTools
         {
             if (definitionType == typeof(ObjectAssetDefinition))
                 SetObjectProperty(serializedDefinition, "prefab", sourceAsset);
+            else if (definitionType == typeof(PrefabAssetDefinition))
+                SetObjectProperty(serializedDefinition, "prefab", sourceAsset);
             else if (definitionType == typeof(ParticleSystemAssetDefinition))
                 SetObjectProperty(serializedDefinition, "prefab", sourceAsset);
+            else if (definitionType == typeof(AudioSourceAssetDefinition))
+                SetObjectProperty(serializedDefinition,"prefab", sourceAsset);
             else if (definitionType == typeof(LightAssetDefinition))
                 SetObjectProperty(serializedDefinition, "prefab", sourceAsset);
             else if (definitionType == typeof(TextureAssetDefinition))
@@ -200,7 +204,9 @@ namespace LLMVRPrototype.EditorTools
         {
             if (definitionType == typeof(ObjectAssetDefinition) ||
                 definitionType == typeof(ParticleSystemAssetDefinition) ||
-                definitionType == typeof(LightAssetDefinition))
+                definitionType == typeof(LightAssetDefinition) ||
+                definitionType == typeof(PrefabAssetDefinition) ||
+                definitionType == typeof(AudioSourceAssetDefinition))
             {
                 if (sourceAsset is not GameObject gameObject)
                     return false;
